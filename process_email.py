@@ -1478,16 +1478,15 @@ class ProcessEmail:
 
         curr_email_guid = None
 
-        if cef is not None:
-            if "parentGuid" in cef or "emailGuid" in cef:
-                # make a copy since the dictionary will have to be different
-                input_dict_hash = deepcopy(input_dict)
-                cef = input_dict_hash["cef"]
-                if "parentGuid" in cef:
-                    del cef["parentGuid"]
-                curr_email_guid = cef.get("emailGuid")
-                if curr_email_guid is not None:
-                    del cef["emailGuid"]
+        if cef is not None and ("parentGuid" in cef or "emailGuid" in cef):
+            # make a copy since the dictionary will have to be different
+            input_dict_hash = deepcopy(input_dict)
+            cef = input_dict_hash["cef"]
+            if "parentGuid" in cef:
+                del cef["parentGuid"]
+            curr_email_guid = cef.get("emailGuid")
+            if curr_email_guid is not None:
+                del cef["emailGuid"]
 
         input_dict["source_data_identifier"] = self._create_dict_hash(input_dict_hash)
 
