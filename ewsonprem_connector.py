@@ -2814,9 +2814,9 @@ class EWSOnPremConnector(BaseConnector):
         if not isinstance(resp_json, list):
             resp_json = [resp_json]
 
-        for curr_attachment_data in resp_json:
+        for attachment_response in resp_json:
             try:
-                curr_attachment_data = curr_attachment_data["m:Attachments"]
+                curr_attachment_data = attachment_response["m:Attachments"]
             except Exception as e:
                 error_text = self._get_error_message_from_exception(e)
                 self.debug_print("Could not parse the attachments response", error_text)
