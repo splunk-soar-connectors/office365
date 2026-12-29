@@ -19,7 +19,6 @@ from bs4 import UnicodeDammit
 from lxml import etree
 from lxml.builder import ElementMaker
 
-
 # The name spaces
 SOAP_ENVELOPE_NAMESPACE = "http://schemas.xmlsoap.org/soap/envelope/"
 MESSAGES_NAMESPACE = "http://schemas.microsoft.com/exchange/services/2006/messages"

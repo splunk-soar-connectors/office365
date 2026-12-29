@@ -47,7 +47,6 @@ from requests.structures import CaseInsensitiveDict
 import ews_soap
 from ewsonprem_consts import *
 
-
 try:
     from urllib.parse import quote_plus, urlparse
 except ImportError:
@@ -74,7 +73,6 @@ from request_handler import (
     RequestStateHandler,
     _get_dir_name_from_app_name,
 )
-
 
 app_dir = os.path.dirname(os.path.abspath(__file__))
 os.sys.path.insert(0, "{}/dependencies/ews_dep".format(app_dir))  # noqa
