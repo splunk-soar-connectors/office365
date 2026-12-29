@@ -64,16 +64,19 @@ EWSONPREM_MAX_END_OFFSET_VAL = 2147483646
 EWS_O365_RESOURCE = "https://outlook.office365.com"
 EWS_LOGIN_URL = "https://login.windows.net"
 EWS_TRACE_URL = "https://reports.office365.com/ecp/reportingwebservice/reporting.svc/MessageTrace"
-EWS_ASSET_PARAM_CHECK_LIST_ERRORS = ["unauthorized_client", "invalid_client", "invalid_grant", "invalid_request"]
+EWS_ASSET_PARAM_CHECK_LIST_ERRORS = [
+    "unauthorized_client",
+    "invalid_client",
+    "invalid_grant",
+    "invalid_request",
+]
 
 EWS_MODIFY_CONFIG = (
     "Toggling the impersonation configuration on the asset might help, or login user does not have privileges to the mailbox."
     " Please check the asset configuration parameters"
 )
 
-EWS_ASSET_CORRUPTED = (
-    "ERROR: The token present in the state file is corrupted. Deleting the token. Please test the connectivity to generate a new token"
-)
+EWS_ASSET_CORRUPTED = "ERROR: The token present in the state file is corrupted. Deleting the token. Please test the connectivity to generate a new token"
 EWS_ENCRYPTION_ERROR = "Error occurred while encrypting the state file"
 EWS_INGEST_LATEST_EMAILS = "latest first"
 EWS_INGEST_OLDEST_EMAILS = "oldest first"

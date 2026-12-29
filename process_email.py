@@ -38,7 +38,9 @@ from django.core.validators import URLValidator
 from requests.structures import CaseInsensitiveDict
 
 
-_container_common = {"run_automation": False}  # Don't run any playbooks, when this artifact is added
+_container_common = {
+    "run_automation": False
+}  # Don't run any playbooks, when this artifact is added
 
 _artifact_common = {"run_automation": False}  # Don't run any playbooks, when this artifact is added
 
@@ -261,7 +263,9 @@ class ProcessEmail:
                 This should take care of most cases. This does make the fucntion
                 a bit of a fuzzy detection function, but that's ok.
                 """
-                if (end_in_equal_to is True) and (all([x in string.printable for x in curr_mod_uri])):
+                if (end_in_equal_to is True) and (
+                    all([x in string.printable for x in curr_mod_uri])
+                ):
                     ret_uris.append(curr_mod_uri)
                 else:
                     # added here to put a breakpoint
@@ -270,7 +274,10 @@ class ProcessEmail:
         return ret_uris
 
     def _extract_urls_domains(self, file_data, urls, domains):
-        if not self._config[PROC_EMAIL_JSON_EXTRACT_DOMAINS] and not self._config[PROC_EMAIL_JSON_EXTRACT_URLS]:
+        if (
+            not self._config[PROC_EMAIL_JSON_EXTRACT_DOMAINS]
+            and not self._config[PROC_EMAIL_JSON_EXTRACT_URLS]
+        ):
             return
 
         # try to load the email
@@ -278,7 +285,9 @@ class ProcessEmail:
             soup = BeautifulSoup(file_data, "html.parser")
         except Exception as e:
             error_message = self._base_connector._get_error_message_from_exception(e)
-            self._debug_print(f"Error occurred while extracting domains of the URLs. {error_message}")
+            self._debug_print(
+                f"Error occurred while extracting domains of the URLs. {error_message}"
+            )
             return
 
         uris = []
@@ -418,7 +427,9 @@ class ProcessEmail:
                 self._base_connector.debug_print("Decoding bytes to UTF-8")
                 file_data = file_data.decode("utf-8")
             except UnicodeDecodeError:
-                self._base_connector.debug_print("Failed to decode bytes to UTF-8, falling back to UnicodeDammit")
+                self._base_connector.debug_print(
+                    "Failed to decode bytes to UTF-8, falling back to UnicodeDammit"
+                )
                 file_data = UnicodeDammit(file_data).unicode_markup
 
         self._parse_email_headers_as_inline(file_data, parsed_mail, charset, email_id)
@@ -502,21 +513,31 @@ class ProcessEmail:
         artifact_id = 0
 
         # add artifacts
-        added_artifacts = self._add_artifacts("sourceAddress", ips, "IP Artifact", artifact_id, self._artifacts)
+        added_artifacts = self._add_artifacts(
+            "sourceAddress", ips, "IP Artifact", artifact_id, self._artifacts
+        )
         artifact_id += added_artifacts
 
-        added_artifacts = self._add_artifacts("fileHash", hashes, "Hash Artifact", artifact_id, self._artifacts)
+        added_artifacts = self._add_artifacts(
+            "fileHash", hashes, "Hash Artifact", artifact_id, self._artifacts
+        )
         artifact_id += added_artifacts
 
-        added_artifacts = self._add_artifacts("requestURL", urls, "URL Artifact", artifact_id, self._artifacts)
+        added_artifacts = self._add_artifacts(
+            "requestURL", urls, "URL Artifact", artifact_id, self._artifacts
+        )
         artifact_id += added_artifacts
 
         # domains = [x.decode('idna') for x in domains]
 
-        added_artifacts = self._add_artifacts("destinationDnsDomain", domains, "Domain Artifact", artifact_id, self._artifacts)
+        added_artifacts = self._add_artifacts(
+            "destinationDnsDomain", domains, "Domain Artifact", artifact_id, self._artifacts
+        )
         artifact_id += added_artifacts
 
-        added_artifacts = self._add_email_header_artifacts(email_headers, artifact_id, self._artifacts)
+        added_artifacts = self._add_email_header_artifacts(
+            email_headers, artifact_id, self._artifacts
+        )
         email_headers = email_headers
         artifact_id += added_artifacts
 
@@ -582,7 +603,9 @@ class ProcessEmail:
 
         return self._base_connector._decode_uni_string(subject, def_cont_name)
 
-    def _handle_if_body(self, content_disp, content_id, content_type, part, bodies, file_path, fallback_file_path):
+    def _handle_if_body(
+        self, content_disp, content_id, content_type, part, bodies, file_path, fallback_file_path
+    ):
         process_as_body = False
 
         # if content disposition is None then assume that it is
@@ -610,7 +633,9 @@ class ProcessEmail:
                 with open(fallback_file_path, "wb") as f:
                     f.write(part_payload)
             except OSError as fallback_error:
-                self._debug_print(f"Unable to write email body fallback to {fallback_file_path}: {fallback_error}")
+                self._debug_print(
+                    f"Unable to write email body fallback to {fallback_file_path}: {fallback_error}"
+                )
                 return phantom.APP_ERROR, False
             file_path = fallback_file_path
 
@@ -641,7 +666,9 @@ class ProcessEmail:
             except Exception:
                 continue
 
-            if attach_content.strip().replace("\r\n", "") == part_base64_encoded.strip().replace("\r\n", ""):
+            if attach_content.strip().replace("\r\n", "") == part_base64_encoded.strip().replace(
+                "\r\n", ""
+            ):
                 attach_meta_info.update(dict(curr_attach))
                 del attach_meta_info["content"]
                 curr_attach["should_ignore"] = True
@@ -652,7 +679,9 @@ class ProcessEmail:
                 self._debug_print(f"payload content type: {type(part_payload)}")
             except IndexError as e:
                 error_message = self._base_connector._get_error_message_from_exception(e)
-                self._base_connector.debug_print(f"Attachment payload not found, hence ading empty file. Error Details: {error_message}")
+                self._base_connector.debug_print(
+                    f"Attachment payload not found, hence ading empty file. Error Details: {error_message}"
+                )
                 return
 
             try:
@@ -661,22 +690,30 @@ class ProcessEmail:
                     generator.flatten(part_payload)
             except Exception as e:
                 error_message = self._base_connector._get_error_message_from_exception(e)
-                self._base_connector.debug_print(f"Error occurred while adding file to Vault. Error Details: {error_message}")
+                self._base_connector.debug_print(
+                    f"Error occurred while adding file to Vault. Error Details: {error_message}"
+                )
                 return
         else:
             part_payload = part.get_payload(decode=True)
             try:
                 with open(file_path, "wb") as f:
                     if not part_payload:
-                        self._base_connector.debug_print("Payload not found, hence adding empty file")
+                        self._base_connector.debug_print(
+                            "Payload not found, hence adding empty file"
+                        )
                     else:
                         f.write(part_payload)
             except Exception as e:
                 error_message = self._base_connector._get_error_message_from_exception(e)
-                self._base_connector.debug_print(f"Error occurred while adding file to Vault. Error Details: {error_message}")
+                self._base_connector.debug_print(
+                    f"Error occurred while adding file to Vault. Error Details: {error_message}"
+                )
                 return
 
-        files.append({"file_name": file_name, "file_path": file_path, "meta_info": attach_meta_info})
+        files.append(
+            {"file_name": file_name, "file_path": file_path, "meta_info": attach_meta_info}
+        )
 
     def _handle_part(self, part, part_index, tmp_dir, extract_attach, parsed_mail):
         bodies = parsed_mail[PROC_EMAIL_JSON_BODIES]
@@ -710,7 +747,9 @@ class ProcessEmail:
         fallback_file_path = f"{tmp_dir}/{filename_prefix}email_default.eml"
 
         # is the part representing the body of the email
-        status, process_further = self._handle_if_body(content_disp, content_id, content_type, part, bodies, file_path, fallback_file_path)
+        status, process_further = self._handle_if_body(
+            content_disp, content_id, content_type, part, bodies, file_path, fallback_file_path
+        )
         if not process_further:
             return status
         # This is an attachment and it"s not an email
@@ -730,7 +769,10 @@ class ProcessEmail:
         headers_ci = CaseInsensitiveDict(headers)
 
         for curr_header_lower in self._headers_from_ews:
-            if headers_ci.get("message-id", "default_value1").strip() == curr_header_lower.get("message-id", "default_value2").strip():
+            if (
+                headers_ci.get("message-id", "default_value1").strip()
+                == curr_header_lower.get("message-id", "default_value2").strip()
+            ):
                 # the headers match with the one that we got from the ews API, so update it
                 curr_header_lower.update(headers)
                 headers = curr_header_lower
@@ -753,18 +795,29 @@ class ProcessEmail:
         # Convert the header tuple into a dictionary
         headers = CaseInsensitiveDict()
         try:
-            [headers.update({x[0]: self._base_connector._get_string(x[1], charset)}) for x in email_headers]
+            [
+                headers.update({x[0]: self._base_connector._get_string(x[1], charset)})
+                for x in email_headers
+            ]
         except Exception as e:
             error_message = self._base_connector._get_error_message_from_exception(e)
-            self._base_connector.debug_print(f"Error occurred while converting the header tuple into a dictionary. {error_message}")
+            self._base_connector.debug_print(
+                f"Error occurred while converting the header tuple into a dictionary. {error_message}"
+            )
 
         # Handle received separately
         received_headers = list()
         try:
-            received_headers = [self._base_connector._get_string(x[1], charset) for x in email_headers if x[0].lower() == "received"]
+            received_headers = [
+                self._base_connector._get_string(x[1], charset)
+                for x in email_headers
+                if x[0].lower() == "received"
+            ]
         except Exception as e:
             error_message = self._base_connector._get_error_message_from_exception(e)
-            self._base_connector.debug_print(f"Error occurred while handling the received header tuple separately. {error_message}")
+            self._base_connector.debug_print(
+                f"Error occurred while handling the received header tuple separately. {error_message}"
+            )
 
         if received_headers:
             headers["Received"] = received_headers
@@ -909,7 +962,9 @@ class ProcessEmail:
         if extract_eml:
             extension = ".eml"
             file_name = self._parsed_mail[PROC_EMAIL_JSON_SUBJECT]
-            file_name = f"{self._base_connector._decode_uni_string(file_name, file_name)}{extension}"
+            file_name = (
+                f"{self._base_connector._decode_uni_string(file_name, file_name)}{extension}"
+            )
             file_name = self._sanitize_filename(file_name)
             self._base_connector.debug_print(f"file name after sanitize: {file_name}")
             file_path = f"{tmp_dir}/{file_name}"
@@ -927,7 +982,9 @@ class ProcessEmail:
                         uncompressed_file.write(rfc822_email.encode())
                 except Exception as e:
                     error_message = self._base_connector._get_error_message_from_exception(e)
-                    self._base_connector.debug_print(f"Error occurred while adding file to Vault. Error Details: {error_message}")
+                    self._base_connector.debug_print(
+                        f"Error occurred while adding file to Vault. Error Details: {error_message}"
+                    )
                     return
             files.append({"file_name": file_name, "file_path": file_path})
 
@@ -941,9 +998,9 @@ class ProcessEmail:
                 self._parse_email_headers(self._parsed_mail, part, add_email_id=add_email_id)
 
                 # parsed_mail[PROC_EMAIL_JSON_EMAIL_HEADERS].append(part.items())
-                not_eml = (part.get("Content-Type") or "").find(PROC_EMAIL_CONTENT_TYPE_MESSAGE) and part.get(
-                    "Content-Disposition"
-                ) != "attachment"
+                not_eml = (part.get("Content-Type") or "").find(
+                    PROC_EMAIL_CONTENT_TYPE_MESSAGE
+                ) and part.get("Content-Disposition") != "attachment"
                 if part.is_multipart() and not_eml:
                     continue
                 try:
@@ -1043,7 +1100,9 @@ class ProcessEmail:
         self._tmp_dirs.append(tmp_dir)
 
         try:
-            ret_val = self._handle_mail_object(mail, email_id, rfc822_email, tmp_dir, start_time_epoch)
+            ret_val = self._handle_mail_object(
+                mail, email_id, rfc822_email, tmp_dir, start_time_epoch
+            )
         except Exception as e:
             error_message = self._base_connector._get_error_message_from_exception(e)
             message = f"Error occurred in _handle_mail_object. {error_message}"
@@ -1051,11 +1110,28 @@ class ProcessEmail:
 
             return phantom.APP_ERROR, message, []
 
-        results = [{"container": self._container, "artifacts": self._artifacts, "files": self._attachments, "temp_directory": tmp_dir}]
+        results = [
+            {
+                "container": self._container,
+                "artifacts": self._artifacts,
+                "files": self._attachments,
+                "temp_directory": tmp_dir,
+            }
+        ]
 
         return ret_val, "Email Parsed", results
 
-    def process_email(self, base_connector, rfc822_email, email_id, config, epoch, container_id=None, email_headers=None, attachments_data=None):
+    def process_email(
+        self,
+        base_connector,
+        rfc822_email,
+        email_id,
+        config,
+        epoch,
+        container_id=None,
+        email_headers=None,
+        attachments_data=None,
+    ):
         self._base_connector = base_connector
         self._config = config
 
@@ -1098,7 +1174,9 @@ class ProcessEmail:
             cid = container["id"]
         else:
             ret_val, message, cid = self._base_connector.save_container(container)
-            self._base_connector.debug_print(f"save_container (with artifacts) returns, value: {ret_val}, reason: {message}, id: {cid}")
+            self._base_connector.debug_print(
+                f"save_container (with artifacts) returns, value: {ret_val}, reason: {message}, id: {cid}"
+            )
             if phantom.is_fail(ret_val):
                 container["artifacts"] = artifacts
                 return ret_val, message, cid
@@ -1108,7 +1186,9 @@ class ProcessEmail:
         for artifact in artifacts:
             artifact["container_id"] = cid
         ret_val, message, _ids = self._base_connector.save_artifacts(artifacts)
-        self._base_connector.debug_print(f"save_artifacts returns, value: {ret_val}, reason: {message}")
+        self._base_connector.debug_print(
+            f"save_artifacts returns, value: {ret_val}, reason: {message}"
+        )
 
         container["artifacts"] = artifacts
 
@@ -1134,7 +1214,9 @@ class ProcessEmail:
         if hasattr(self._base_connector, "_preprocess_container"):
             container = self._base_connector._preprocess_container(container)
 
-        for artifact in list([x for x in container.get("artifacts", []) if not x.get("source_data_identifier")]):
+        for artifact in list(
+            [x for x in container.get("artifacts", []) if not x.get("source_data_identifier")]
+        ):
             self._set_sdi(artifact)
 
         if files and container.get("artifacts"):
@@ -1144,7 +1226,9 @@ class ProcessEmail:
 
         ret_val, message, container_id = self._save_ingested(container, using_dummy)
 
-        self._base_connector.debug_print("In process_email 1 artifact json:", container["artifacts"])
+        self._base_connector.debug_print(
+            "In process_email 1 artifact json:", container["artifacts"]
+        )
 
         if phantom.is_fail(ret_val):
             message = f"Failed to save ingested artifacts, error msg: {message}"
@@ -1157,7 +1241,9 @@ class ProcessEmail:
             container = {"id": container_id, "artifacts": artifacts}
             ret_val, message, container_id = self._save_ingested(container, using_dummy)
 
-            self._base_connector.debug_print("In process_email 2 artifact json:", container["artifacts"])
+            self._base_connector.debug_print(
+                "In process_email 2 artifact json:", container["artifacts"]
+            )
 
             if phantom.is_fail(ret_val):
                 message = f"Failed to save ingested artifacts, error msg: {message}"
@@ -1178,10 +1264,14 @@ class ProcessEmail:
         for i, curr_file in enumerate(files):
             run_automation = True if i == last_file else False
             try:
-                ret_val, added_to_vault = self._handle_file(curr_file, vault_ids, container_id, vault_artifacts_added, run_automation)
+                ret_val, added_to_vault = self._handle_file(
+                    curr_file, vault_ids, container_id, vault_artifacts_added, run_automation
+                )
             except Exception as e:
                 error_message = self._base_connector._get_error_message_from_exception(e)
-                self._base_connector.debug_print(f"Error occurred in _handle_file # {i}. {error_message}")
+                self._base_connector.debug_print(
+                    f"Error occurred in _handle_file # {i}. {error_message}"
+                )
                 continue
 
             if added_to_vault:
@@ -1201,7 +1291,9 @@ class ProcessEmail:
             }
             fallback_artifact["run_automation"] = True
             self._set_sdi(fallback_artifact)
-            ret_val, status_string, artifact_id = self._base_connector.save_artifact(fallback_artifact)
+            ret_val, status_string, artifact_id = self._base_connector.save_artifact(
+                fallback_artifact
+            )
             self._base_connector.debug_print(
                 f"fallback trigger save_artifact returns, value: {ret_val}, reason: {status_string}, id: {artifact_id}"
             )
@@ -1215,7 +1307,9 @@ class ProcessEmail:
         # artifact_count = EWS_DEFAULT_ARTIFACT_COUNT
 
         if param:
-            container_count = param.get(phantom.APP_JSON_CONTAINER_COUNT, EWS_DEFAULT_CONTAINER_COUNT)
+            container_count = param.get(
+                phantom.APP_JSON_CONTAINER_COUNT, EWS_DEFAULT_CONTAINER_COUNT
+            )
             # artifact_count = param.get(phantom.APP_JSON_ARTIFACT_COUNT, EWS_DEFAULT_ARTIFACT_COUNT)
 
         results = results[:container_count]
@@ -1268,7 +1362,9 @@ class ProcessEmail:
 
     def _add_vault_hashes_to_dictionary(self, cef_artifact, vault_id, container_id):
         try:
-            _success, _message, vault_info = ph_rules.vault_info(vault_id=vault_id, container_id=container_id)
+            _success, _message, vault_info = ph_rules.vault_info(
+                vault_id=vault_id, container_id=container_id
+            )
             vault_info = list(vault_info)
         except Exception:
             return phantom.APP_ERROR, "Vault ID not found"
@@ -1324,11 +1420,16 @@ class ProcessEmail:
 
         try:
             success, message, vault_id = ph_rules.vault_add(
-                container=container_id, file_location=local_file_path, file_name=file_name, metadata=vault_attach_dict
+                container=container_id,
+                file_location=local_file_path,
+                file_name=file_name,
+                metadata=vault_attach_dict,
             )
         except Exception as e:
             error_message = self._base_connector._get_error_message_from_exception(e)
-            self._base_connector.debug_print(phantom.APP_ERR_FILE_ADD_TO_VAULT.format(error_message))
+            self._base_connector.debug_print(
+                phantom.APP_ERR_FILE_ADD_TO_VAULT.format(error_message)
+            )
             return phantom.APP_ERROR, False
 
         # self._base_connector.debug_print("vault_ret_dict", vault_ret_dict)
@@ -1366,7 +1467,9 @@ class ProcessEmail:
             cef_artifact["parentSourceDataIdentifier"] = self._guid_to_hash.get(parent_guid)
 
         ret_val, status_string, artifact_id = self._base_connector.save_artifact(artifact)
-        self._base_connector.debug_print(f"save_artifact returns, value: {ret_val}, reason: {status_string}, id: {artifact_id}")
+        self._base_connector.debug_print(
+            f"save_artifact returns, value: {ret_val}, reason: {status_string}, id: {artifact_id}"
+        )
 
         return phantom.APP_SUCCESS, phantom.is_success(ret_val)
 
@@ -1408,16 +1511,23 @@ class ProcessEmail:
             input_dict_str = json.dumps(input_dict, sort_keys=True)
         except Exception as e:
             error_message = self._base_connector._get_error_message_from_exception(e)
-            self._base_connector.debug_print(f"Error occurred in _create_dict_hash. {error_message}")
+            self._base_connector.debug_print(
+                f"Error occurred in _create_dict_hash. {error_message}"
+            )
             return None
 
         fips_enabled = self._base_connector._get_fips_enabled()
         # if fips is not enabled, we should continue with our existing md5 usage for generating SDIs
         # to not impact existing customers
         if not fips_enabled:
-            return hashlib.md5(UnicodeDammit(input_dict_str).unicode_markup.encode("utf-8")).hexdigest()  # nosemgrep
+            # nosemgrep: python.lang.security.insecure-hash-algorithms-md5.insecure-hash-algorithm-md5
+            return hashlib.md5(
+                UnicodeDammit(input_dict_str).unicode_markup.encode("utf-8")
+            ).hexdigest()
 
-        return hashlib.sha256(UnicodeDammit(input_dict_str).unicode_markup.encode("utf-8")).hexdigest()
+        return hashlib.sha256(
+            UnicodeDammit(input_dict_str).unicode_markup.encode("utf-8")
+        ).hexdigest()
 
     def _del_tmp_dirs(self):
         """Remove any tmp_dirs that were created."""

@@ -158,7 +158,9 @@ class EWSOnPremConnector(BaseConnector):
             try:  # Try to load in script to preprocess artifacts
                 import importlib.util
 
-                preprocess_methods = importlib.util.spec_from_loader("preprocess_methods", loader=None)
+                preprocess_methods = importlib.util.spec_from_loader(
+                    "preprocess_methods", loader=None
+                )
                 self._script_module = importlib.util.module_from_spec(preprocess_methods)
                 exec(script, self._script_module.__dict__)
             except Exception as e:
@@ -168,7 +170,9 @@ class EWSOnPremConnector(BaseConnector):
             try:
                 self._preprocess_container = self._script_module.preprocess_container
             except Exception:
-                self.save_progress("Error loading custom script. Does not contain preprocess_container function")
+                self.save_progress(
+                    "Error loading custom script. Does not contain preprocess_container function"
+                )
                 return self.set_status(phantom.APP_ERROR, EWSONPREM_CONNECTIVITY_TEST_ERROR)
 
         return phantom.APP_SUCCESS
@@ -189,7 +193,10 @@ class EWSOnPremConnector(BaseConnector):
                 password=config[phantom.APP_JSON_PASSWORD],
             )
         except Exception as e:
-            return None, f"Unable to create request xml data. Error: {self._get_error_message_from_exception(e)}"
+            return (
+                None,
+                f"Unable to create request xml data. Error: {self._get_error_message_from_exception(e)}",
+            )
 
         return ret_val, "Done"
 
@@ -199,11 +206,19 @@ class EWSOnPremConnector(BaseConnector):
             self.save_progress(message)
             return None, message
 
-        required_params = [EWS_JSON_CLIENT_ID, EWS_JSON_FED_PING_URL, EWS_JSON_AUTH_URL, EWS_JSON_FED_VERIFY_CERT]
+        required_params = [
+            EWS_JSON_CLIENT_ID,
+            EWS_JSON_FED_PING_URL,
+            EWS_JSON_AUTH_URL,
+            EWS_JSON_FED_VERIFY_CERT,
+        ]
 
         for required_param in required_params:
             if required_param not in config:
-                return None, f"ERROR: {required_param} is a required parameter for Azure/Federated Authentication, please specify one."
+                return (
+                    None,
+                    f"ERROR: {required_param} is a required parameter for Azure/Federated Authentication, please specify one.",
+                )
 
         client_id = config[EWS_JSON_CLIENT_ID]
 
@@ -220,9 +235,18 @@ class EWSOnPremConnector(BaseConnector):
 
         # POST the request
         try:
-            r = requests.post(url, data=fed_request_xml, headers=headers, verify=config[EWS_JSON_FED_VERIFY_CERT], timeout=self._timeout)
+            r = requests.post(
+                url,
+                data=fed_request_xml,
+                headers=headers,
+                verify=config[EWS_JSON_FED_VERIFY_CERT],
+                timeout=self._timeout,
+            )
         except Exception as e:
-            return None, f"Unable to send POST to ping url: {url}, Error: {self._get_error_message_from_exception(e)}"
+            return (
+                None,
+                f"Unable to send POST to ping url: {url}, Error: {self._get_error_message_from_exception(e)}",
+            )
 
         if r.status_code != 200:
             return None, f"POST to ping url failed. Status Code: {r.status_code}"
@@ -246,7 +270,11 @@ class EWSOnPremConnector(BaseConnector):
 
         # headers
         client_req_id = str(uuid.uuid4())
-        headers = {"Accept": "application/json", "client-request-id": client_req_id, "return-client-request-id": "True"}
+        headers = {
+            "Accept": "application/json",
+            "client-request-id": client_req_id,
+            "return-client-request-id": "True",
+        }
 
         # URL
         parsed_auth_url = urlparse(self._base_url)
@@ -263,7 +291,10 @@ class EWSOnPremConnector(BaseConnector):
         try:
             r = requests.post(url, data=data, headers=headers, timeout=self._timeout)
         except Exception as e:
-            return None, f"Failed to acquire token. POST request failed for {url}, Error: {self._get_error_message_from_exception(e)}"
+            return (
+                None,
+                f"Failed to acquire token. POST request failed for {url}, Error: {self._get_error_message_from_exception(e)}",
+            )
 
         if r.status_code != 200:
             return None, f"POST to office365 url failed. Status Code: {r.status_code}"
@@ -272,7 +303,10 @@ class EWSOnPremConnector(BaseConnector):
         try:
             resp_json = r.json()
         except Exception as e:
-            return None, f"Unable to parse auth token response as JSON. Error: {self._get_error_message_from_exception(e)}"
+            return (
+                None,
+                f"Unable to parse auth token response as JSON. Error: {self._get_error_message_from_exception(e)}",
+            )
 
         if "token_type" not in resp_json:
             return None, "token_type not found in response from server"
@@ -290,18 +324,26 @@ class EWSOnPremConnector(BaseConnector):
         if not r:
             message = f"Status Code: {r.status_code}"
             if r.text:
-                message = "{} Error from Server: {}".format(message, r.text.replace("{", "{{").replace("}", "}}"))
-            return action_result.set_status(phantom.APP_ERROR, f"Error retrieving system info, {message}"), None
+                message = "{} Error from Server: {}".format(
+                    message, r.text.replace("{", "{{").replace("}", "}}")
+                )
+            return action_result.set_status(
+                phantom.APP_ERROR, f"Error retrieving system info, {message}"
+            ), None
 
         try:
             resp_json = r.json()
         except Exception as e:
-            return action_result.set_status(phantom.APP_ERROR, "Error processing response JSON", e), None
+            return action_result.set_status(
+                phantom.APP_ERROR, "Error processing response JSON", e
+            ), None
 
         return phantom.APP_SUCCESS, resp_json
 
     def _get_phantom_base_url_ews(self, action_result):
-        ret_val, resp_json = self._make_rest_calls_to_phantom(action_result, f"{self.get_phantom_base_url()}rest/system_info")
+        ret_val, resp_json = self._make_rest_calls_to_phantom(
+            action_result, f"{self.get_phantom_base_url()}rest/system_info"
+        )
 
         if phantom.is_fail(ret_val):
             return action_result.get_status(), None
@@ -309,7 +351,10 @@ class EWSOnPremConnector(BaseConnector):
         phantom_base_url = resp_json.get("base_url")
         if not phantom_base_url:
             return (
-                action_result.set_status(phantom.APP_ERROR, "Phantom Base URL is not configured, please configure it in System Settings"),
+                action_result.set_status(
+                    phantom.APP_ERROR,
+                    "Phantom Base URL is not configured, please configure it in System Settings",
+                ),
                 None,
             )
 
@@ -318,7 +363,9 @@ class EWSOnPremConnector(BaseConnector):
         return phantom.APP_SUCCESS, phantom_base_url
 
     def _get_asset_name(self, action_result):
-        ret_val, resp_json = self._make_rest_calls_to_phantom(action_result, f"{self.get_phantom_base_url()}rest/asset/{self.get_asset_id()}")
+        ret_val, resp_json = self._make_rest_calls_to_phantom(
+            action_result, f"{self.get_phantom_base_url()}rest/asset/{self.get_asset_id()}"
+        )
 
         if phantom.is_fail(ret_val):
             return action_result.get_status(), None
@@ -344,7 +391,9 @@ class EWSOnPremConnector(BaseConnector):
         app_json = self.get_app_json()
         app_name = app_json["name"]
         app_dir_name = _get_dir_name_from_app_name(app_name)
-        url_to_app_rest = "{}/rest/handler/{}_{}/{}".format(phantom_base_url, app_dir_name, app_json["appid"], asset_name)
+        url_to_app_rest = "{}/rest/handler/{}_{}/{}".format(
+            phantom_base_url, app_dir_name, app_json["appid"], asset_name
+        )
         return phantom.APP_SUCCESS, url_to_app_rest
 
     def _azure_int_auth_initial(self, client_id, client_secret):
@@ -456,10 +505,16 @@ class EWSOnPremConnector(BaseConnector):
         client_secret = config.get(EWS_JSON_CLIENT_SECRET)
 
         if not client_id:
-            return None, f"ERROR: {EWS_JSON_CLIENT_ID} is a required parameter for Azure Authentication, please specify one."
+            return (
+                None,
+                f"ERROR: {EWS_JSON_CLIENT_ID} is a required parameter for Azure Authentication, please specify one.",
+            )
 
         if not client_secret:
-            return None, f"ERROR: {EWS_JSON_CLIENT_SECRET} is a required parameter for Azure Authentication, please specify one."
+            return (
+                None,
+                f"ERROR: {EWS_JSON_CLIENT_SECRET} is a required parameter for Azure Authentication, please specify one.",
+            )
 
         if self.get_action_identifier() != phantom.ACTION_ID_TEST_ASSET_CONNECTIVITY:
             self.debug_print("Try to generate token from refresh token")
@@ -478,7 +533,11 @@ class EWSOnPremConnector(BaseConnector):
         :param client_req_id: Request ID
         :return: status, domain/message
         """
-        headers = {"Accept": "application/json", "client-request-id": client_req_id, "return-client-request-id": "True"}
+        headers = {
+            "Accept": "application/json",
+            "client-request-id": client_req_id,
+            "return-client-request-id": "True",
+        }
 
         url = f"{EWS_LOGIN_URL}/common/UserRealm/{username}"
         params = {"api-version": "1.0"}
@@ -512,8 +571,13 @@ class EWSOnPremConnector(BaseConnector):
             if self._state.get("oauth_client_token", {}):
                 resp_json = self._state.get("oauth_client_token", {})
             if resp_json:
-                self._session.auth = OAuth2TokenAuth(resp_json["access_token"], resp_json["token_type"])
-        elif self.get_action_identifier() == phantom.ACTION_ID_TEST_ASSET_CONNECTIVITY and not self._is_token_test_connectivity:
+                self._session.auth = OAuth2TokenAuth(
+                    resp_json["access_token"], resp_json["token_type"]
+                )
+        elif (
+            self.get_action_identifier() == phantom.ACTION_ID_TEST_ASSET_CONNECTIVITY
+            and not self._is_token_test_connectivity
+        ):
             self._is_token_test_connectivity = True
             return self.set_authentication_method(config)
         return phantom.APP_SUCCESS, ""
@@ -530,14 +594,26 @@ class EWSOnPremConnector(BaseConnector):
         client_secret = config.get(EWS_JSON_CLIENT_SECRET)
 
         if not client_id:
-            return None, f"ERROR: {EWS_JSON_CLIENT_ID} is a required parameter for Azure Authentication, please specify one."
+            return (
+                None,
+                f"ERROR: {EWS_JSON_CLIENT_ID} is a required parameter for Azure Authentication, please specify one.",
+            )
 
         if not client_secret:
-            return None, f"ERROR: {EWS_JSON_CLIENT_SECRET} is a required parameter for Azure Authentication, please specify one."
+            return (
+                None,
+                f"ERROR: {EWS_JSON_CLIENT_SECRET} is a required parameter for Azure Authentication, please specify one.",
+            )
 
         oauth_token = self._state.get("oauth_token")
-        is_oauth_token = oauth_token and oauth_token.get("access_token") and oauth_token.get("refresh_token")
-        if self.get_action_identifier() != phantom.ACTION_ID_TEST_ASSET_CONNECTIVITY and is_oauth_token and not self._is_client_id_changed:
+        is_oauth_token = (
+            oauth_token and oauth_token.get("access_token") and oauth_token.get("refresh_token")
+        )
+        if (
+            self.get_action_identifier() != phantom.ACTION_ID_TEST_ASSET_CONNECTIVITY
+            and is_oauth_token
+            and not self._is_client_id_changed
+        ):
             self.debug_print("Try to generate token from refresh token")
             ret = self._azure_int_auth_refresh(client_id, client_secret)
             return ret
@@ -565,7 +641,9 @@ class EWSOnPremConnector(BaseConnector):
         }
 
         try:
-            r = self._session.post(url, params=params, headers=headers, data=data, verify=True, timeout=self._timeout)
+            r = self._session.post(
+                url, params=params, headers=headers, data=data, verify=True, timeout=self._timeout
+            )
         except Exception as e:
             return None, str(e)
 
@@ -599,23 +677,34 @@ class EWSOnPremConnector(BaseConnector):
         try:
             if not float(parameter).is_integer():
                 return (
-                    action_result.set_status(phantom.APP_ERROR, f"Please provide a valid integer value in the '{key}' parameter"),
+                    action_result.set_status(
+                        phantom.APP_ERROR,
+                        f"Please provide a valid integer value in the '{key}' parameter",
+                    ),
                     None,
                 )
 
             parameter = int(parameter)
         except Exception:
-            return action_result.set_status(phantom.APP_ERROR, f"Please provide a valid integer value in the '{key}' parameter"), None
+            return action_result.set_status(
+                phantom.APP_ERROR, f"Please provide a valid integer value in the '{key}' parameter"
+            ), None
 
         if not allow_zero and parameter <= 0:
             return (
-                action_result.set_status(phantom.APP_ERROR, f"Please provide a non-zero positive integer in the '{key}' parameter"),
+                action_result.set_status(
+                    phantom.APP_ERROR,
+                    f"Please provide a non-zero positive integer in the '{key}' parameter",
+                ),
                 None,
             )
 
         elif allow_zero and parameter < 0:
             return (
-                action_result.set_status(phantom.APP_ERROR, f"Please provide a valid non-negative integer value in the '{key}' parameter"),
+                action_result.set_status(
+                    phantom.APP_ERROR,
+                    f"Please provide a valid non-negative integer value in the '{key}' parameter",
+                ),
                 None,
             )
 
@@ -640,7 +729,9 @@ class EWSOnPremConnector(BaseConnector):
                 elif len(e.args) == 1:
                     error_message = e.args[0]
         except Exception as e:
-            self.error_print(f"Error occurred while fetching exception information. Details: {self._get_error_message_from_exception(e)}")
+            self.error_print(
+                f"Error occurred while fetching exception information. Details: {self._get_error_message_from_exception(e)}"
+            )
 
         if not error_code:
             error_text = f"Error Message: {error_message}"
@@ -693,7 +784,10 @@ class EWSOnPremConnector(BaseConnector):
         :return: An OAuth2TokenAuth object in case of success otherwise, an error message
         """
         oauth_token = self._state.get("oauth_client_token", {})
-        if self.get_action_identifier() != phantom.ACTION_ID_TEST_ASSET_CONNECTIVITY and oauth_token:
+        if (
+            self.get_action_identifier() != phantom.ACTION_ID_TEST_ASSET_CONNECTIVITY
+            and oauth_token
+        ):
             if oauth_token.get("access_token") and oauth_token.get("token_type"):
                 return OAuth2TokenAuth(oauth_token["access_token"], oauth_token["token_type"]), ""
 
@@ -712,7 +806,10 @@ class EWSOnPremConnector(BaseConnector):
         url = f"{EWS_LOGIN_URL}/{domain}/oauth2/token"
 
         parsed_base_url = urlparse(self._base_url)
-        headers = {"Content-Type": "application/x-www-form-urlencoded", "Accept": "application/json"}
+        headers = {
+            "Content-Type": "application/x-www-form-urlencoded",
+            "Accept": "application/json",
+        }
 
         data = {
             "client_id": client_id,
@@ -722,7 +819,9 @@ class EWSOnPremConnector(BaseConnector):
         }
         self.debug_print("Requesting a new token for OAuth client credentials authentication")
         try:
-            r = self._session.post(url, headers=headers, data=data, verify=True, timeout=self._timeout)
+            r = self._session.post(
+                url, headers=headers, data=data, verify=True, timeout=self._timeout
+            )
         except Exception as e:
             self._state.pop("oauth_client_token", None)
             return None, str(e)
@@ -750,9 +849,13 @@ class EWSOnPremConnector(BaseConnector):
             if "oauth_client_token" in state and self.auth_type == AUTH_TYPE_CLIENT_CRED:
                 self.debug_print("Encrypting the oauth client token")
                 token = state["oauth_client_token"]
-                state["oauth_client_token"]["access_token"] = encryption_helper.encrypt(token["access_token"], self.get_asset_id())
+                state["oauth_client_token"]["access_token"] = encryption_helper.encrypt(
+                    token["access_token"], self.get_asset_id()
+                )
         except Exception as e:
-            self.debug_print(f"Error occurred while encrypting the token: {self._get_error_message_from_exception(e)}. Deleting the token")
+            self.debug_print(
+                f"Error occurred while encrypting the token: {self._get_error_message_from_exception(e)}. Deleting the token"
+            )
             state.pop("oauth_client_token", None)
         return state
 
@@ -764,10 +867,14 @@ class EWSOnPremConnector(BaseConnector):
         try:
             if "oauth_client_token" in state:
                 self.debug_print("Decrypting the oauth client token")
-                token = encryption_helper.decrypt(state["oauth_client_token"]["access_token"], self.get_asset_id())
+                token = encryption_helper.decrypt(
+                    state["oauth_client_token"]["access_token"], self.get_asset_id()
+                )
                 state["oauth_client_token"]["access_token"] = token
         except Exception as e:
-            self.debug_print(f"Error occurred while decrypting the token: {self._get_error_message_from_exception(e)}. Deleting the token")
+            self.debug_print(
+                f"Error occurred while decrypting the token: {self._get_error_message_from_exception(e)}. Deleting the token"
+            )
             state.pop("oauth_client_token", None)
 
         return state
@@ -820,17 +927,21 @@ class EWSOnPremConnector(BaseConnector):
 
         message = ""
         self._clean_the_state()
-        is_oauth_token_missing = self.auth_type in [AUTH_TYPE_AZURE, AUTH_TYPE_AZURE_INTERACTIVE] and not self._state.get("oauth_token", {}).get(
-            "access_token"
+        is_oauth_token_missing = self.auth_type in [
+            AUTH_TYPE_AZURE,
+            AUTH_TYPE_AZURE_INTERACTIVE,
+        ] and not self._state.get("oauth_token", {}).get("access_token")
+        is_oauth_client_token_missing = (
+            self.auth_type == AUTH_TYPE_CLIENT_CRED
+            and not self._state.get("oauth_client_token", {}).get("access_token")
         )
-        is_oauth_client_token_missing = self.auth_type == AUTH_TYPE_CLIENT_CRED and not self._state.get("oauth_client_token", {}).get(
-            "access_token"
-        )
-        self._is_client_id_changed = (self._state.get("client_id") and config.get("client_id")) and self._state.get("client_id") != config.get(
-            "client_id"
-        )
+        self._is_client_id_changed = (
+            self._state.get("client_id") and config.get("client_id")
+        ) and self._state.get("client_id") != config.get("client_id")
         if self._is_client_id_changed or is_oauth_token_missing or is_oauth_client_token_missing:
-            self._is_token_test_connectivity = self.get_action_identifier() == phantom.ACTION_ID_TEST_ASSET_CONNECTIVITY
+            self._is_token_test_connectivity = (
+                self.get_action_identifier() == phantom.ACTION_ID_TEST_ASSET_CONNECTIVITY
+            )
             ret, message = self.set_authentication_method(config)
 
             if phantom.is_fail(ret):
@@ -876,7 +987,9 @@ class EWSOnPremConnector(BaseConnector):
     # TODO: Should change these function to be parameterized, instead of one per type of request
     def _check_get_attachment_response(self, resp_json):
         resp_body = resp_json["s:Envelope"]["s:Body"]
-        return resp_body["m:GetAttachmentResponse"]["m:ResponseMessages"]["m:GetAttachmentResponseMessage"]
+        return resp_body["m:GetAttachmentResponse"]["m:ResponseMessages"][
+            "m:GetAttachmentResponseMessage"
+        ]
 
     def _check_getitem_response(self, resp_json):
         resp_body = resp_json["s:Envelope"]["s:Body"]
@@ -888,11 +1001,15 @@ class EWSOnPremConnector(BaseConnector):
 
     def _check_delete_response(self, resp_json):
         resp_body = resp_json["s:Envelope"]["s:Body"]
-        return resp_body["m:DeleteItemResponse"]["m:ResponseMessages"]["m:DeleteItemResponseMessage"]
+        return resp_body["m:DeleteItemResponse"]["m:ResponseMessages"][
+            "m:DeleteItemResponseMessage"
+        ]
 
     def _check_update_response(self, resp_json):
         resp_body = resp_json["s:Envelope"]["s:Body"]
-        return resp_body["m:UpdateItemResponse"]["m:ResponseMessages"]["m:UpdateItemResponseMessage"]
+        return resp_body["m:UpdateItemResponse"]["m:ResponseMessages"][
+            "m:UpdateItemResponseMessage"
+        ]
 
     def _check_copy_response(self, resp_json):
         resp_body = resp_json["s:Envelope"]["s:Body"]
@@ -900,7 +1017,9 @@ class EWSOnPremConnector(BaseConnector):
 
     def _check_markasjunk_response(self, resp_json):
         resp_body = resp_json["s:Envelope"]["s:Body"]
-        return resp_body["m:MarkAsJunkResponse"]["m:ResponseMessages"]["m:MarkAsJunkResponseMessage"]
+        return resp_body["m:MarkAsJunkResponse"]["m:ResponseMessages"][
+            "m:MarkAsJunkResponseMessage"
+        ]
 
     def _check_move_response(self, resp_json):
         resp_body = resp_json["s:Envelope"]["s:Body"]
@@ -912,7 +1031,9 @@ class EWSOnPremConnector(BaseConnector):
 
     def _check_findfolder_response(self, resp_json):
         resp_body = resp_json["s:Envelope"]["s:Body"]
-        return resp_body["m:FindFolderResponse"]["m:ResponseMessages"]["m:FindFolderResponseMessage"]
+        return resp_body["m:FindFolderResponse"]["m:ResponseMessages"][
+            "m:FindFolderResponseMessage"
+        ]
 
     def _check_getfolder_response(self, resp_json):
         resp_body = resp_json["s:Envelope"]["s:Body"]
@@ -920,13 +1041,17 @@ class EWSOnPremConnector(BaseConnector):
 
     def _check_resolve_names_response(self, resp_json):
         resp_body = resp_json["s:Envelope"]["s:Body"]
-        return resp_body["m:ResolveNamesResponse"]["m:ResponseMessages"]["m:ResolveNamesResponseMessage"]
+        return resp_body["m:ResolveNamesResponse"]["m:ResponseMessages"][
+            "m:ResolveNamesResponseMessage"
+        ]
 
     def _parse_fault_node(self, result, fault_node):
         fault_code = fault_node.get("faultcode", {}).get("#text", "Not specified")
         fault_string = fault_node.get("faultstring", {}).get("#text", "Not specified")
 
-        return result.set_status(phantom.APP_ERROR, f"Error occurred, Code: {fault_code} Detail: {fault_string}")
+        return result.set_status(
+            phantom.APP_ERROR, f"Error occurred, Code: {fault_code} Detail: {fault_string}"
+        )
 
     def _clean_xml(self, input_xml):
         # But before we do that clean up the xml,
@@ -950,7 +1075,9 @@ class EWSOnPremConnector(BaseConnector):
                 resp_json = json.loads(json.dumps(resp_json))
             except Exception as e:
                 error_text = self._get_error_message_from_exception(e)
-                self.debug_print(f"Error occurred while parsing the HTTP error response. {error_text}")
+                self.debug_print(
+                    f"Error occurred while parsing the HTTP error response. {error_text}"
+                )
                 return "Unable to parse error details"
 
             try:
@@ -994,7 +1121,9 @@ class EWSOnPremConnector(BaseConnector):
             return phantom.APP_ERROR, message
         return phantom.APP_SUCCESS, ""
 
-    def _make_rest_call(self, result, data, check_response, data_string=False, fail_on_response_errors=False):
+    def _make_rest_call(
+        self, result, data, check_response, data_string=False, fail_on_response_errors=False
+    ):
         """Function that makes the REST call to the device, generic function that can be called from various action handlers
         Needs to return two values, 1st the phantom.APP_[SUCCESS|ERROR], 2nd the response
         """
@@ -1005,7 +1134,10 @@ class EWSOnPremConnector(BaseConnector):
             return result.set_status(ret, message), resp_json
 
         if self._impersonate and (not self._target_user):
-            return result.set_status(phantom.APP_ERROR, "Impersonation is required, but target user not set. Cannot continue execution"), None
+            return result.set_status(
+                phantom.APP_ERROR,
+                "Impersonation is required, but target user not set. Cannot continue execution",
+            ), None
 
         if self._impersonate:
             data = ews_soap.add_to_envelope(data, self._target_user)
@@ -1016,10 +1148,14 @@ class EWSOnPremConnector(BaseConnector):
 
         # Make the call
         try:
-            r = self._session.post(self._base_url, data=data, headers=self._headers, timeout=self._timeout, verify=True)
+            r = self._session.post(
+                self._base_url, data=data, headers=self._headers, timeout=self._timeout, verify=True
+            )
         except Exception as e:
             error_text = self._get_error_message_from_exception(e)
-            return result.set_status(phantom.APP_ERROR, EWSONPREM_SERVER_CONNECTIVITY_ERROR, error_text), resp_json
+            return result.set_status(
+                phantom.APP_ERROR, EWSONPREM_SERVER_CONNECTIVITY_ERROR, error_text
+            ), resp_json
 
         if hasattr(result, "add_debug_data"):
             result.add_debug_data({"r_status_code": r.status_code})
@@ -1033,10 +1169,18 @@ class EWSOnPremConnector(BaseConnector):
             if phantom.is_fail(ret):
                 return result.set_status(ret, message), resp_json
             try:
-                r = self._session.post(self._base_url, data=data, headers=self._headers, timeout=self._timeout, verify=True)
+                r = self._session.post(
+                    self._base_url,
+                    data=data,
+                    headers=self._headers,
+                    timeout=self._timeout,
+                    verify=True,
+                )
             except Exception as e:
                 error_text = self._get_error_message_from_exception(e)
-                return result.set_status(phantom.APP_ERROR, EWSONPREM_SERVER_CONNECTIVITY_ERROR, error_text), resp_json
+                return result.set_status(
+                    phantom.APP_ERROR, EWSONPREM_SERVER_CONNECTIVITY_ERROR, error_text
+                ), resp_json
 
         if not (200 <= r.status_code <= 399):
             # error
@@ -1084,7 +1228,9 @@ class EWSOnPremConnector(BaseConnector):
                     if message.get("@ResponseClass", "") == "Error"
                 ]
                 if response_errors:
-                    return result.set_status(phantom.APP_ERROR, "; ".join(response_errors)), resp_json
+                    return result.set_status(
+                        phantom.APP_ERROR, "; ".join(response_errors)
+                    ), resp_json
             return phantom.APP_SUCCESS, resp_message
 
         if not isinstance(resp_message, dict):
@@ -1093,7 +1239,10 @@ class EWSOnPremConnector(BaseConnector):
         resp_class = resp_message.get("@ResponseClass", "")
 
         if resp_class == "Error":
-            return result.set_status(phantom.APP_ERROR, EWSONPREM_FROM_SERVER_ERROR.format(**(self._get_error_details(resp_message)))), resp_json
+            return result.set_status(
+                phantom.APP_ERROR,
+                EWSONPREM_FROM_SERVER_ERROR.format(**(self._get_error_details(resp_message))),
+            ), resp_json
 
         return phantom.APP_SUCCESS, resp_message
 
@@ -1134,9 +1283,13 @@ class EWSOnPremConnector(BaseConnector):
         for curr_step_value in range(0, 10000, step_size):
             curr_range = f"{curr_step_value}-{curr_step_value + step_size - 1}"
 
-            input_xml = ews_soap.xml_get_children_info(user, parent_folder_id=parent_folder_info["id"], query_range=curr_range)
+            input_xml = ews_soap.xml_get_children_info(
+                user, parent_folder_id=parent_folder_info["id"], query_range=curr_range
+            )
 
-            ret_val, resp_json = self._make_rest_call(action_result, input_xml, self._check_findfolder_response)
+            ret_val, resp_json = self._make_rest_call(
+                action_result, input_xml, self._check_findfolder_response
+            )
 
             if phantom.is_fail(ret_val):
                 return action_result.get_status(), None
@@ -1145,22 +1298,31 @@ class EWSOnPremConnector(BaseConnector):
 
             if total_items == "0":
                 # total_items gives the total items in the view, not just items returned in the current call
-                return action_result.set_status(phantom.APP_ERROR, "Children not found, possibly not present."), None
+                return action_result.set_status(
+                    phantom.APP_ERROR, "Children not found, possibly not present."
+                ), None
 
             folders = []
             if resp_json.get("m:RootFolder", {}).get("t:Folders", {}):
-                folders_list = resp_json.get("m:RootFolder", {}).get("t:Folders", {}).get("t:Folder", [])
+                folders_list = (
+                    resp_json.get("m:RootFolder", {}).get("t:Folders", {}).get("t:Folder", [])
+                )
                 if not isinstance(folders_list, list):
                     folders_list = [folders_list]
                 folders.extend(folders_list)
 
-                search_folders_list = resp_json.get("m:RootFolder", {}).get("t:Folders", {}).get("t:SearchFolder", [])
+                search_folders_list = (
+                    resp_json.get("m:RootFolder", {}).get("t:Folders", {}).get("t:SearchFolder", [])
+                )
                 if not isinstance(search_folders_list, list):
                     search_folders_list = [search_folders_list]
                 folders.extend(search_folders_list)
 
             if not folders:
-                return action_result.set_status(phantom.APP_ERROR, "Folder information not found in response, possibly not present"), None
+                return action_result.set_status(
+                    phantom.APP_ERROR,
+                    "Folder information not found in response, possibly not present",
+                ), None
 
             folder_infos.extend(
                 [
@@ -1219,17 +1381,25 @@ class EWSOnPremConnector(BaseConnector):
         try:
             mini, maxi = (int(x) for x in email_range.split("-"))
         except Exception:
-            return action_result.set_status(phantom.APP_ERROR, "Unable to parse the range. Please specify the range as min_offset-max_offset")
+            return action_result.set_status(
+                phantom.APP_ERROR,
+                "Unable to parse the range. Please specify the range as min_offset-max_offset",
+            )
 
         if mini < 0 or maxi < 0:
-            return action_result.set_status(phantom.APP_ERROR, "Invalid min or max offset value specified in range")
+            return action_result.set_status(
+                phantom.APP_ERROR, "Invalid min or max offset value specified in range"
+            )
 
         if mini > maxi:
-            return action_result.set_status(phantom.APP_ERROR, "Invalid range value, min_offset greater than max_offset")
+            return action_result.set_status(
+                phantom.APP_ERROR, "Invalid range value, min_offset greater than max_offset"
+            )
 
         if maxi > EWSONPREM_MAX_END_OFFSET_VAL:
             return action_result.set_status(
-                phantom.APP_ERROR, f"Invalid range value. The max_offset value cannot be greater than {EWSONPREM_MAX_END_OFFSET_VAL}"
+                phantom.APP_ERROR,
+                f"Invalid range value. The max_offset value cannot be greater than {EWSONPREM_MAX_END_OFFSET_VAL}",
             )
 
         return phantom.APP_SUCCESS
@@ -1249,7 +1419,9 @@ class EWSOnPremConnector(BaseConnector):
         folder_infos = []
         if folder_path:
             # get the id of the folder specified
-            ret_val, folder_info = self._get_folder_info(user, folder_path, action_result, is_public_folder)
+            ret_val, folder_info = self._get_folder_info(
+                user, folder_path, action_result, is_public_folder
+            )
         else:
             ret_val, folder_info = self._get_root_folder_id(action_result, is_public_folder)
 
@@ -1261,7 +1433,9 @@ class EWSOnPremConnector(BaseConnector):
 
         if not ignore_subfolders:
             if int(parent_folder_info["children_count"]) != 0:
-                ret_val, child_folder_infos = self._get_child_folder_infos(user, action_result, parent_folder_info=parent_folder_info)
+                ret_val, child_folder_infos = self._get_child_folder_infos(
+                    user, action_result, parent_folder_info=parent_folder_info
+                )
                 if phantom.is_fail(ret_val):
                     return action_result.get_status(), None
                 folder_infos.extend(child_folder_infos)
@@ -1270,7 +1444,9 @@ class EWSOnPremConnector(BaseConnector):
 
         num_folder_ids = len(folder_infos)
 
-        self.save_progress("Will be searching in {0} folder{1}", num_folder_ids, "s" if num_folder_ids > 1 else "")
+        self.save_progress(
+            "Will be searching in {0} folder{1}", num_folder_ids, "s" if num_folder_ids > 1 else ""
+        )
 
         for i, folder_info in enumerate(folder_infos):
             folder_id = folder_info["id"]
@@ -1280,7 +1456,12 @@ class EWSOnPremConnector(BaseConnector):
                 data = ews_soap.get_search_request_aqs([folder_id], aqs, email_range)
             else:
                 data = ews_soap.get_search_request_filter(
-                    [folder_id], subject=subject, sender=sender, body=body, int_msg_id=int_msg_id, email_range=email_range
+                    [folder_id],
+                    subject=subject,
+                    sender=sender,
+                    body=body,
+                    int_msg_id=int_msg_id,
+                    email_range=email_range,
                 )
 
             ret_val, resp_json = self._make_rest_call(ar_folder, data, self._check_find_response)
@@ -1342,10 +1523,14 @@ class EWSOnPremConnector(BaseConnector):
         except Exception as e:
             error_text = self._get_error_message_from_exception(e)
             self.debug_print(f"Parameter validation failed for the AQS query. {error_text}")
-            return action_result.set_status(phantom.APP_ERROR, "Parameter validation failed for the query. Unicode value found.")
+            return action_result.set_status(
+                phantom.APP_ERROR, "Parameter validation failed for the query. Unicode value found."
+            )
 
         if not subject and not sender and not aqs and not body and not int_msg_id:
-            return action_result.set_status(phantom.APP_ERROR, "Please specify at-least one search criteria")
+            return action_result.set_status(
+                phantom.APP_ERROR, "Please specify at-least one search criteria"
+            )
 
         # Use parameters to create an aqs string
         """
@@ -1433,13 +1618,17 @@ class EWSOnPremConnector(BaseConnector):
         except ValueError as e:
             error_text = self._get_error_message_from_exception(e)
             return RetVal3(
-                action_result.set_status(phantom.APP_ERROR, f"Validation failed for the container_id. {error_text}"),
+                action_result.set_status(
+                    phantom.APP_ERROR, f"Validation failed for the container_id. {error_text}"
+                ),
                 email_data,
                 email_id,
             )
 
         if phantom.is_fail(ret_val):
-            return RetVal3(action_result.set_status(phantom.APP_ERROR, str(resp_data)), email_data, email_id)
+            return RetVal3(
+                action_result.set_status(phantom.APP_ERROR, str(resp_data)), email_data, email_id
+            )
 
         # Keep pylint happy
         resp_data = dict(resp_data)
@@ -1449,7 +1638,10 @@ class EWSOnPremConnector(BaseConnector):
 
         if not email_data:
             return RetVal3(
-                action_result.set_status(phantom.APP_ERROR, "Container does not seem to be created by the same app, raw_email data not found."),
+                action_result.set_status(
+                    phantom.APP_ERROR,
+                    "Container does not seem to be created by the same app, raw_email data not found.",
+                ),
                 None,
                 None,
             )
@@ -1466,21 +1658,36 @@ class EWSOnPremConnector(BaseConnector):
         except Exception as e:
             error_text = self._get_error_message_from_exception(e)
             self.debug_print(error_text)
-            return RetVal2(action_result.set_status(phantom.APP_ERROR, "Could not get file path for vault item"), None)
+            return RetVal2(
+                action_result.set_status(
+                    phantom.APP_ERROR, "Could not get file path for vault item"
+                ),
+                None,
+            )
 
         if not file_path:
-            return RetVal2(action_result.set_status(phantom.APP_ERROR, "Could not get file path for vault item"), None)
+            return RetVal2(
+                action_result.set_status(
+                    phantom.APP_ERROR, "Could not get file path for vault item"
+                ),
+                None,
+            )
 
         try:
             mail = outlookmsgfile.load(file_path)
         except UnicodeDecodeError as e:
             error_text = self._get_error_message_from_exception(e)
-            return action_result.set_status(phantom.APP_ERROR, f"Failed to parse message. {error_text}"), None
+            return action_result.set_status(
+                phantom.APP_ERROR, f"Failed to parse message. {error_text}"
+            ), None
         except Exception as e:
             error_text = self._get_error_message_from_exception(e)
             self.debug_print(f"Failed to parse message. {error_text}")
             return (
-                action_result.set_status(phantom.APP_ERROR, "Failed to parse message. Please check if the provided file is valid msg file."),
+                action_result.set_status(
+                    phantom.APP_ERROR,
+                    "Failed to parse message. Please check if the provided file is valid msg file.",
+                ),
                 None,
             )
 
@@ -1519,7 +1726,9 @@ class EWSOnPremConnector(BaseConnector):
             decoded_strings = [{"value": x[0], "encoding": x[1]} for x in decoded_strings]
         except Exception as e:
             error_code, error_message = self._base_connector._get_error_message_from_exception(e)
-            self.debug_print(f"Error code {error_code} while decoding string. Error Message: {error_message}")
+            self.debug_print(
+                f"Error code {error_code} while decoding string. Error Message: {error_message}"
+            )
             return def_name
 
         # convert to dict for safe access, if it's an empty list, the dict will be empty
@@ -1581,7 +1790,9 @@ class EWSOnPremConnector(BaseConnector):
             [headers.update({x[0]: self._get_string(x[1], charset)}) for x in email_headers]
         except Exception as e:
             error_text = self._get_error_message_from_exception(e)
-            self.debug_print(f"Error occurred while converting the header tuple into a dictionary. {error_text}")
+            self.debug_print(
+                f"Error occurred while converting the header tuple into a dictionary. {error_text}"
+            )
 
         # Decode unicode subject
         # if "?UTF-8?" in headers["Subject"]:
@@ -1591,10 +1802,14 @@ class EWSOnPremConnector(BaseConnector):
         # Handle received separately
         received_headers = list()
         try:
-            received_headers = [self._get_string(x[1], charset) for x in email_headers if x[0].lower() == "received"]
+            received_headers = [
+                self._get_string(x[1], charset) for x in email_headers if x[0].lower() == "received"
+            ]
         except Exception as e:
             error_text = self._get_error_message_from_exception(e)
-            self.debug_print(f"Error occurred while handling the received header tuple separately. {error_text}")
+            self.debug_print(
+                f"Error occurred while handling the received header tuple separately. {error_text}"
+            )
 
         if received_headers:
             headers["Received"] = received_headers
@@ -1612,7 +1827,11 @@ class EWSOnPremConnector(BaseConnector):
             mail = email.message_from_string(email_data)
         except Exception:
             return RetVal2(
-                action_result.set_status(phantom.APP_ERROR, "Unable to create email object from data. Does not seem to be valid email"), None
+                action_result.set_status(
+                    phantom.APP_ERROR,
+                    "Unable to create email object from data. Does not seem to be valid email",
+                ),
+                None,
             )
 
         headers = mail.__dict__.get("_headers")
@@ -1620,7 +1839,8 @@ class EWSOnPremConnector(BaseConnector):
         if not headers:
             return RetVal2(
                 action_result.set_status(
-                    phantom.APP_ERROR, "Could not extract header info from email object data. Does not seem to be valid email"
+                    phantom.APP_ERROR,
+                    "Could not extract header info from email object data. Does not seem to be valid email",
                 ),
                 None,
             )
@@ -1632,7 +1852,9 @@ class EWSOnPremConnector(BaseConnector):
         return RetVal2(phantom.APP_SUCCESS, ret_val)
 
     def _handle_email_with_container_id(self, action_result, container_id):
-        ret_val, email_data, email_id = self._get_email_data_from_container(container_id, action_result)
+        ret_val, email_data, email_id = self._get_email_data_from_container(
+            container_id, action_result
+        )
         if phantom.is_fail(ret_val):
             return action_result.get_status(), None
 
@@ -1646,7 +1868,15 @@ class EWSOnPremConnector(BaseConnector):
 
         return phantom.APP_SUCCESS, email_id
 
-    def _handle_email_with_vault_id(self, action_result, vault_id, ingest_email, target_container_id=None, charset=None, user=None):
+    def _handle_email_with_vault_id(
+        self,
+        action_result,
+        vault_id,
+        ingest_email,
+        target_container_id=None,
+        charset=None,
+        user=None,
+    ):
         ret_val, mail = self._get_email_data_from_vault(vault_id, action_result)
         if phantom.is_fail(ret_val):
             return action_result.get_status(), None
@@ -1657,10 +1887,15 @@ class EWSOnPremConnector(BaseConnector):
                 headers = self._get_email_headers_from_mail(mail, charset)
         except Exception as e:
             error_text = self._get_error_message_from_exception(e)
-            return action_result.set_status(phantom.APP_ERROR, f"Unable to get email header string from message. {error_text}"), None
+            return action_result.set_status(
+                phantom.APP_ERROR, f"Unable to get email header string from message. {error_text}"
+            ), None
 
         if not headers:
-            return action_result.set_status(phantom.APP_ERROR, "Unable to fetch the headers information from the provided MSG file"), None
+            return action_result.set_status(
+                phantom.APP_ERROR,
+                "Unable to fetch the headers information from the provided MSG file",
+            ), None
 
         action_result.add_data(dict(headers))
 
@@ -1670,7 +1905,10 @@ class EWSOnPremConnector(BaseConnector):
         int_msg_id = headers.get("Message-ID")
 
         if not int_msg_id:
-            return action_result.set_status(phantom.APP_ERROR, "Unable to fetch the message_id information from the provided MSG file"), None
+            return action_result.set_status(
+                phantom.APP_ERROR,
+                "Unable to fetch the message_id information from the provided MSG file",
+            ), None
 
         params = {"int_msg_id": str(int_msg_id)}
         ret_val, item_matched = self._process_query(action_result, params, flag=True)
@@ -1695,7 +1933,9 @@ class EWSOnPremConnector(BaseConnector):
             data = ews_soap.xml_get_emails_data([email_id])
         except Exception as e:
             error_text = self._get_error_message_from_exception(e)
-            return action_result.set_status(phantom.APP_ERROR, f"Parameter validation failed for the ID. {error_text}"), None
+            return action_result.set_status(
+                phantom.APP_ERROR, f"Parameter validation failed for the ID. {error_text}"
+            ), None
 
         action_result.update_summary({"email_id": email_id})
 
@@ -1757,7 +1997,9 @@ class EWSOnPremConnector(BaseConnector):
         email_id = None
 
         if container_id is not None:
-            ret_val, container_id = self._validate_integer(action_result, container_id, "container_id")
+            ret_val, container_id = self._validate_integer(
+                action_result, container_id, "container_id"
+            )
 
             if phantom.is_fail(ret_val):
                 return action_result.get_status()
@@ -1768,24 +2010,34 @@ class EWSOnPremConnector(BaseConnector):
         ingest_email = param.get(EWSONPREM_JSON_INGEST_EMAIL, False)
 
         if not message_id and not container_id and not vault_id:
-            return action_result.set_status(phantom.APP_ERROR, "Please specify id, container_id or vault_id to get the email")
+            return action_result.set_status(
+                phantom.APP_ERROR, "Please specify id, container_id or vault_id to get the email"
+            )
 
         if container_id or vault_id:
             if container_id:
-                ret_val, email_id = self._handle_email_with_container_id(action_result, container_id)
+                ret_val, email_id = self._handle_email_with_container_id(
+                    action_result, container_id
+                )
                 if phantom.is_fail(ret_val):
                     return action_result.set_status(phantom.APP_ERROR, action_result.get_message())
 
                 if not ingest_email:
-                    return action_result.set_status(phantom.APP_SUCCESS, "Successfully retrieved an email for container ID")
+                    return action_result.set_status(
+                        phantom.APP_SUCCESS, "Successfully retrieved an email for container ID"
+                    )
 
             elif vault_id:
-                ret_val, email_id = self._handle_email_with_vault_id(action_result, vault_id, ingest_email, target_container_id)
+                ret_val, email_id = self._handle_email_with_vault_id(
+                    action_result, vault_id, ingest_email, target_container_id
+                )
                 if phantom.is_fail(ret_val):
                     return action_result.set_status(phantom.APP_ERROR, action_result.get_message())
 
                 if not ingest_email:
-                    return action_result.set_status(phantom.APP_SUCCESS, "Successfully retrieved an email for vault item")
+                    return action_result.set_status(
+                        phantom.APP_SUCCESS, "Successfully retrieved an email for vault item"
+                    )
 
         elif message_id:
             ret_val, email_id = self._handle_email_with_message_id(action_result, message_id)
@@ -1793,10 +2045,14 @@ class EWSOnPremConnector(BaseConnector):
                 return action_result.set_status(phantom.APP_ERROR, action_result.get_message())
 
             if not ingest_email:
-                return action_result.set_status(phantom.APP_SUCCESS, "Successfully retrieved an email for message ID")
+                return action_result.set_status(
+                    phantom.APP_SUCCESS, "Successfully retrieved an email for message ID"
+                )
 
         else:
-            return action_result.set_status(phantom.APP_ERROR, "Please specify id, container_id or vault_id to get the email")
+            return action_result.set_status(
+                phantom.APP_ERROR, "Please specify id, container_id or vault_id to get the email"
+            )
 
         # if the container_id or vault_id is given to fetch email and ingest_email is True, then,
         # while ingesting email to create artifacts of attachments, domains, hashes, ips and urls, flag has been set to True.
@@ -1806,15 +2062,21 @@ class EWSOnPremConnector(BaseConnector):
             flag = True
 
         if not email_id:
-            return action_result.set_status(phantom.APP_ERROR, "Unable to get message ID from the given parameters")
+            return action_result.set_status(
+                phantom.APP_ERROR, "Unable to get message ID from the given parameters"
+            )
 
         try:
             self._process_email_id(email_id, target_container_id, flag=flag)
         except Exception as e:
             error_text = self._get_error_message_from_exception(e)
-            self.debug_print(f"Error occurred in _process_email_id with Message ID: {email_id}. {error_text}")
+            self.debug_print(
+                f"Error occurred in _process_email_id with Message ID: {email_id}. {error_text}"
+            )
             action_result.update_summary({"container_id": None})
-            return action_result.set_status(phantom.APP_ERROR, f"Error processing email. {error_text}")
+            return action_result.set_status(
+                phantom.APP_ERROR, f"Error processing email. {error_text}"
+            )
 
         if target_container_id is None:
             # get the container id that of the email that was ingested
@@ -1828,7 +2090,12 @@ class EWSOnPremConnector(BaseConnector):
     def _valid_xml_char_ordinal(self, c):
         codepoint = ord(c)
         # conditions ordered by presumed frequency
-        return 0x20 <= codepoint <= 0xD7FF or codepoint in (0x9, 0xA, 0xD) or 0xE000 <= codepoint <= 0xFFFD or 0x10000 <= codepoint <= 0x10FFFF
+        return (
+            0x20 <= codepoint <= 0xD7FF
+            or codepoint in (0x9, 0xA, 0xD)
+            or 0xE000 <= codepoint <= 0xFFFD
+            or 0x10000 <= codepoint <= 0x10FFFF
+        )
 
     def _update_email(self, param):
         action_result = self.add_action_result(ActionResult(dict(param)))
@@ -1842,14 +2109,18 @@ class EWSOnPremConnector(BaseConnector):
         subject = param.get("subject")
 
         if subject is None and category is None:
-            return action_result.set_status(phantom.APP_ERROR, "Please specify one of the email properties to update")
+            return action_result.set_status(
+                phantom.APP_ERROR, "Please specify one of the email properties to update"
+            )
 
         # do a get on the message to get the change id
         try:
             data = ews_soap.xml_get_emails_data([email_id])
         except Exception as e:
             error_text = self._get_error_message_from_exception(e)
-            return action_result.set_status(phantom.APP_ERROR, f"Parameter validation failed for the ID. {error_text}")
+            return action_result.set_status(
+                phantom.APP_ERROR, f"Parameter validation failed for the ID. {error_text}"
+            )
 
         ret_val, resp_json = self._make_rest_call(action_result, data, self._check_getitem_response)
 
@@ -1863,7 +2134,9 @@ class EWSOnPremConnector(BaseConnector):
         try:
             change_key = resp_json["m:Items"]["t:Message"]["t:ItemId"]["@ChangeKey"]
         except Exception:
-            return action_result.set_status(phantom.APP_ERROR, "Unable to get the change key of the email to update")
+            return action_result.set_status(
+                phantom.APP_ERROR, "Unable to get the change key of the email to update"
+            )
 
         if category is not None:
             category = [x.strip() for x in category.split(",")]
@@ -1872,7 +2145,9 @@ class EWSOnPremConnector(BaseConnector):
             data = ews_soap.get_update_email(email_id, change_key, category, subject)
         except ValueError as e:
             error_text = self._get_error_message_from_exception(e)
-            return action_result.set_status(phantom.APP_ERROR, f"Validation failed for the given input parameter. {error_text}")
+            return action_result.set_status(
+                phantom.APP_ERROR, f"Validation failed for the given input parameter. {error_text}"
+            )
 
         ret_val, resp_json = self._make_rest_call(action_result, data, self._check_update_response)
 
@@ -1881,12 +2156,16 @@ class EWSOnPremConnector(BaseConnector):
             return action_result.get_status()
 
         if not resp_json:
-            return action_result.set_status(phantom.APP_ERROR, "Result does not contain RootFolder key")
+            return action_result.set_status(
+                phantom.APP_ERROR, "Result does not contain RootFolder key"
+            )
         try:
             data = ews_soap.xml_get_emails_data([email_id])
         except Exception as e:
             error_text = self._get_error_message_from_exception(e)
-            return action_result.set_status(phantom.APP_ERROR, f"Parameter validation failed for the ID. Error: {error_text}")
+            return action_result.set_status(
+                phantom.APP_ERROR, f"Parameter validation failed for the ID. Error: {error_text}"
+            )
 
         ret_val, resp_json = self._make_rest_call(action_result, data, self._check_getitem_response)
 
@@ -1938,7 +2217,9 @@ class EWSOnPremConnector(BaseConnector):
         except Exception as e:
             self.add_action_result(action_result)
             error_text = self._get_error_message_from_exception(e)
-            return action_result.set_status(phantom.APP_ERROR, f"Parameter validation failed for the ID. {error_text}")
+            return action_result.set_status(
+                phantom.APP_ERROR, f"Parameter validation failed for the ID. {error_text}"
+            )
 
         ret_val, resp_json = self._make_rest_call(action_result, data, self._check_delete_response)
 
@@ -1949,7 +2230,9 @@ class EWSOnPremConnector(BaseConnector):
 
         if not resp_json:
             self.add_action_result(action_result)
-            return action_result.set_status(phantom.APP_ERROR, "Result does not contain RootFolder key")
+            return action_result.set_status(
+                phantom.APP_ERROR, "Result does not contain RootFolder key"
+            )
 
         if not isinstance(resp_json, list):
             resp_json = [resp_json]
@@ -1962,7 +2245,10 @@ class EWSOnPremConnector(BaseConnector):
             resp_class = resp_message.get("@ResponseClass", "")
 
             if resp_class == "Error":
-                curr_ar.set_status(phantom.APP_ERROR, EWSONPREM_FROM_SERVER_ERROR.format(**(self._get_error_details(resp_message))))
+                curr_ar.set_status(
+                    phantom.APP_ERROR,
+                    EWSONPREM_FROM_SERVER_ERROR.format(**(self._get_error_details(resp_message))),
+                )
                 continue
             curr_ar.set_status(phantom.APP_SUCCESS, "Email deleted successfully")
 
@@ -2013,7 +2299,12 @@ class EWSOnPremConnector(BaseConnector):
         else:
             root_folder_id = "root"
 
-        folder_info = {"id": root_folder_id, "display_name": root_folder_id, "children_count": -1, "folder_path": ""}
+        folder_info = {
+            "id": root_folder_id,
+            "display_name": root_folder_id,
+            "children_count": -1,
+            "folder_path": "",
+        }
 
         return phantom.APP_SUCCESS, folder_info
 
@@ -2023,16 +2314,25 @@ class EWSOnPremConnector(BaseConnector):
         """
 
         if not folder_list:
-            return action_result(phantom.APP_ERROR, f"Unable to find info about folder '{folder_name}'. Returned info list empty"), None
+            return action_result(
+                phantom.APP_ERROR,
+                f"Unable to find info about folder '{folder_name}'. Returned info list empty",
+            ), None
 
         for curr_folder in folder_list:
             curr_folder_path = self._extract_folder_path(curr_folder.get("t:ExtendedProperty"))
 
-            if UnicodeDammit(curr_folder_path).unicode_markup == UnicodeDammit(folder_path).unicode_markup:
+            if (
+                UnicodeDammit(curr_folder_path).unicode_markup
+                == UnicodeDammit(folder_path).unicode_markup
+            ):
                 return phantom.APP_SUCCESS, curr_folder
 
         return (
-            action_result.set_status(phantom.APP_ERROR, f"Folder paths did not match while searching for folder: '{folder_path}'"),
+            action_result.set_status(
+                phantom.APP_ERROR,
+                f"Folder paths did not match while searching for folder: '{folder_path}'",
+            ),
             None,
         )
 
@@ -2044,7 +2344,9 @@ class EWSOnPremConnector(BaseConnector):
 
         folder_names = list(filter(None, folder_names))
         if not folder_names:
-            return action_result.set_status(phantom.APP_ERROR, "Please provide a valid value for folder path"), None
+            return action_result.set_status(
+                phantom.APP_ERROR, "Please provide a valid value for folder path"
+            ), None
 
         for i, folder_name in enumerate(folder_names):
             folder_names[i] = folder_name.replace(self.REPLACE_CONST, "/")
@@ -2057,11 +2359,17 @@ class EWSOnPremConnector(BaseConnector):
         for i, folder_name in enumerate(folder_names):
             curr_valid_folder_path = "\\".join(folder_names[: i + 1])
 
-            self.save_progress(f"Getting info about {self._clean_str(user)}\\{curr_valid_folder_path}")
+            self.save_progress(
+                f"Getting info about {self._clean_str(user)}\\{curr_valid_folder_path}"
+            )
 
-            input_xml = ews_soap.xml_get_children_info(user, child_folder_name=folder_name, parent_folder_id=parent_folder_id)
+            input_xml = ews_soap.xml_get_children_info(
+                user, child_folder_name=folder_name, parent_folder_id=parent_folder_id
+            )
 
-            ret_val, resp_json = self._make_rest_call(action_result, input_xml, self._check_findfolder_response)
+            ret_val, resp_json = self._make_rest_call(
+                action_result, input_xml, self._check_findfolder_response
+            )
 
             if phantom.is_fail(ret_val):
                 return ret_val, None
@@ -2070,7 +2378,10 @@ class EWSOnPremConnector(BaseConnector):
 
             if total_items == "0":
                 return (
-                    action_result.set_status(phantom.APP_ERROR, f"Folder '{curr_valid_folder_path}' not found, possibly not present"),
+                    action_result.set_status(
+                        phantom.APP_ERROR,
+                        f"Folder '{curr_valid_folder_path}' not found, possibly not present",
+                    ),
                     None,
                 )
 
@@ -2079,7 +2390,8 @@ class EWSOnPremConnector(BaseConnector):
             if not folder:
                 return (
                     action_result.set_status(
-                        phantom.APP_ERROR, f"Information about '{curr_valid_folder_path}' not found in response, possibly not present"
+                        phantom.APP_ERROR,
+                        f"Information about '{curr_valid_folder_path}' not found in response, possibly not present",
                     ),
                     None,
                 )
@@ -2087,7 +2399,9 @@ class EWSOnPremConnector(BaseConnector):
             if not isinstance(folder, list):
                 folder = [folder]
 
-            ret_val, folder = self._get_matching_folder_path(folder, folder_name, curr_valid_folder_path, action_result)
+            ret_val, folder = self._get_matching_folder_path(
+                folder, folder_name, curr_valid_folder_path, action_result
+            )
 
             if phantom.is_fail(ret_val):
                 return ret_val, None
@@ -2143,10 +2457,13 @@ class EWSOnPremConnector(BaseConnector):
             data = ews_soap.xml_get_mark_as_junk(message_id, is_junk=is_junk, move_item=move_email)
         except Exception as e:
             return action_result.set_status(
-                phantom.APP_ERROR, f"Parameter validation failed for the ID. Error: {self._get_error_message_from_exception(e)}"
+                phantom.APP_ERROR,
+                f"Parameter validation failed for the ID. Error: {self._get_error_message_from_exception(e)}",
             )
 
-        ret_val, resp_json = self._make_rest_call(action_result, data, self._check_markasjunk_response, fail_on_response_errors=True)
+        ret_val, resp_json = self._make_rest_call(
+            action_result, data, self._check_markasjunk_response, fail_on_response_errors=True
+        )
 
         # Process errors
         if phantom.is_fail(ret_val):
@@ -2154,28 +2471,44 @@ class EWSOnPremConnector(BaseConnector):
 
         if move_email:
             if isinstance(resp_json, list):
-                new_email_ids = [response.get("m:MovedItemId", {}).get("@Id") for response in resp_json]
+                new_email_ids = [
+                    response.get("m:MovedItemId", {}).get("@Id") for response in resp_json
+                ]
                 if not all(new_email_ids):
-                    return action_result.set_status(phantom.APP_ERROR, "Result does not contain moved Email ID information")
+                    return action_result.set_status(
+                        phantom.APP_ERROR, "Result does not contain moved Email ID information"
+                    )
 
                 action_result.add_data({"new_email_ids": new_email_ids})
                 action_result.update_summary({"new_email_ids": new_email_ids})
                 return action_result.set_status(
                     phantom.APP_SUCCESS,
-                    "{}{}".format(message, ". Messages moved to Junk Folder" if action == "block" else ". Messages moved out of Junk Folder"),
+                    "{}{}".format(
+                        message,
+                        ". Messages moved to Junk Folder"
+                        if action == "block"
+                        else ". Messages moved out of Junk Folder",
+                    ),
                 )
 
             try:
                 new_email_id = resp_json["m:MovedItemId"]["@Id"]
             except Exception:
-                return action_result.set_status(phantom.APP_ERROR, "Result does not contain moved Email ID information")
+                return action_result.set_status(
+                    phantom.APP_ERROR, "Result does not contain moved Email ID information"
+                )
 
             action_result.add_data({"new_email_id": new_email_id})
             action_result.update_summary({"new_email_id": new_email_id})
 
             if new_email_id != message_id:
                 # Looks like the email was actually moved
-                message = "{}{}".format(message, ". Message moved to Junk Folder" if action == "block" else ". Message moved out of Junk Folder")
+                message = "{}{}".format(
+                    message,
+                    ". Message moved to Junk Folder"
+                    if action == "block"
+                    else ". Message moved out of Junk Folder",
+                )
 
         # Set the Status
         return action_result.set_status(phantom.APP_SUCCESS, message)
@@ -2207,7 +2540,9 @@ class EWSOnPremConnector(BaseConnector):
 
         self._impersonate = impersonate
 
-        ret_val, folder_info = self._get_folder_info(user, folder_path, action_result, is_public_folder)
+        ret_val, folder_info = self._get_folder_info(
+            user, folder_path, action_result, is_public_folder
+        )
 
         if phantom.is_fail(ret_val):
             return action_result.get_status()
@@ -2216,7 +2551,9 @@ class EWSOnPremConnector(BaseConnector):
             data = ews_soap.get_copy_email(message_id, folder_info["id"])
         except Exception as e:
             error_text = self._get_error_message_from_exception(e)
-            return action_result.set_status(phantom.APP_ERROR, f"Parameter validation failed for the ID. {error_text}")
+            return action_result.set_status(
+                phantom.APP_ERROR, f"Parameter validation failed for the ID. {error_text}"
+            )
         response_checker = self._check_copy_response
 
         if action == "move":
@@ -2224,7 +2561,9 @@ class EWSOnPremConnector(BaseConnector):
                 data = ews_soap.get_move_email(message_id, folder_info["id"])
             except Exception as e:
                 error_text = self._get_error_message_from_exception(e)
-                return action_result.set_status(phantom.APP_ERROR, f"Parameter validation failed for the ID. {error_text}")
+                return action_result.set_status(
+                    phantom.APP_ERROR, f"Parameter validation failed for the ID. {error_text}"
+                )
             response_checker = self._check_move_response
 
         ret_val, resp_json = self._make_rest_call(action_result, data, response_checker)
@@ -2234,7 +2573,9 @@ class EWSOnPremConnector(BaseConnector):
             return action_result.get_status()
 
         if not resp_json:
-            return action_result.set_status(phantom.APP_ERROR, "Result does not contain RootFolder key")
+            return action_result.set_status(
+                phantom.APP_ERROR, "Result does not contain RootFolder key"
+            )
 
         new_email_id = None
 
@@ -2243,7 +2584,10 @@ class EWSOnPremConnector(BaseConnector):
         try:
             new_email_id = resp_json["m:Items"]["t:Message"]["t:ItemId"]["@Id"]
         except Exception:
-            return action_result.set_status(phantom.APP_SUCCESS, f"Email {action_verb} successfully, but its message ID could not be retrieved")
+            return action_result.set_status(
+                phantom.APP_SUCCESS,
+                f"Email {action_verb} successfully, but its message ID could not be retrieved",
+            )
 
         action_result.add_data({"new_email_id": new_email_id})
 
@@ -2262,7 +2606,9 @@ class EWSOnPremConnector(BaseConnector):
 
         data = ews_soap.xml_get_resolve_names(email)
 
-        ret_val, resp_json = self._make_rest_call(action_result, data, self._check_resolve_names_response)
+        ret_val, resp_json = self._make_rest_call(
+            action_result, data, self._check_resolve_names_response
+        )
 
         # Process errors
         if phantom.is_fail(ret_val):
@@ -2273,7 +2619,9 @@ class EWSOnPremConnector(BaseConnector):
             return action_result.set_status(phantom.APP_ERROR, message)
 
         if not resp_json:
-            return action_result.set_status(phantom.APP_ERROR, "Result does not contain RootFolder key")
+            return action_result.set_status(
+                phantom.APP_ERROR, "Result does not contain RootFolder key"
+            )
 
         resolution_set = resp_json.get("m:ResolutionSet", {}).get("t:Resolution")
 
@@ -2313,7 +2661,9 @@ class EWSOnPremConnector(BaseConnector):
 
         data = ews_soap.get_expand_dl(group)
 
-        ret_val, resp_json = self._make_rest_call(action_result, data, self._check_expand_dl_response)
+        ret_val, resp_json = self._make_rest_call(
+            action_result, data, self._check_expand_dl_response
+        )
 
         # Process errors
         if phantom.is_fail(ret_val):
@@ -2324,7 +2674,9 @@ class EWSOnPremConnector(BaseConnector):
             return action_result.set_status(phantom.APP_ERROR, message)
 
         if not resp_json:
-            return action_result.set_status(phantom.APP_ERROR, "Result does not contain RootFolder key")
+            return action_result.set_status(
+                phantom.APP_ERROR, "Result does not contain RootFolder key"
+            )
 
         mailboxes = resp_json.get("m:DLExpansion", {}).get("t:Mailbox")
 
@@ -2354,18 +2706,24 @@ class EWSOnPremConnector(BaseConnector):
         try:
             mime_content = resp_json["m:Items"]["t:Message"]["t:MimeContent"]["#text"]
         except Exception:
-            return action_result.set_status(phantom.APP_ERROR, "Email MimeContent missing in response.")
+            return action_result.set_status(
+                phantom.APP_ERROR, "Email MimeContent missing in response."
+            )
 
         try:
             rfc822_email = base64.b64decode(mime_content)
         except Exception as e:
             error_text = self._get_error_message_from_exception(e)
             self.debug_print(f"Unable to decode Email Mime Content. {error_text}")
-            return action_result.set_status(phantom.APP_ERROR, "Unable to decode Email Mime Content")
+            return action_result.set_status(
+                phantom.APP_ERROR, "Unable to decode Email Mime Content"
+            )
 
         return phantom.APP_SUCCESS, rfc822_email
 
-    def _get_attachment_meta_info(self, attachment, curr_key, parent_internet_message_id, parent_guid):
+    def _get_attachment_meta_info(
+        self, attachment, curr_key, parent_internet_message_id, parent_guid
+    ):
         attach_meta_info = dict()
 
         try:
@@ -2424,13 +2782,19 @@ class EWSOnPremConnector(BaseConnector):
                 attachment_data = [attachment_data]
 
             for curr_attachment in attachment_data:
-                curr_attachment_id = curr_attachment.get("t:AttachmentId", {}).get("@Id") if isinstance(curr_attachment, dict) else None
+                curr_attachment_id = (
+                    curr_attachment.get("t:AttachmentId", {}).get("@Id")
+                    if isinstance(curr_attachment, dict)
+                    else None
+                )
                 if not curr_attachment_id:
                     self.debug_print("Skipping attachment entry without an AttachmentId")
                     continue
                 attachment_ids.append(curr_attachment_id)
                 # Add the info that we have right now
-                curr_attach_meta_info = self._get_attachment_meta_info(curr_attachment, curr_key, internet_message_id, email_guid)
+                curr_attach_meta_info = self._get_attachment_meta_info(
+                    curr_attachment, curr_key, internet_message_id, email_guid
+                )
                 if curr_attach_meta_info:
                     attach_meta_info_ret.append(curr_attach_meta_info)
 
@@ -2441,7 +2805,9 @@ class EWSOnPremConnector(BaseConnector):
 
         action_result = ActionResult()
 
-        ret_val, resp_json = self._make_rest_call(action_result, data, self._check_get_attachment_response)
+        ret_val, resp_json = self._make_rest_call(
+            action_result, data, self._check_get_attachment_response
+        )
 
         # Process errors
         if phantom.is_fail(ret_val):
@@ -2461,11 +2827,15 @@ class EWSOnPremConnector(BaseConnector):
                 self.debug_print("Could not parse the attachments response")
                 continue
             curr_attachment_data["emailGuid"] = str(uuid.uuid4())
-            ret_val, data = self._extract_ext_properties(curr_attachment_data, internet_message_id, email_guid)
+            ret_val, data = self._extract_ext_properties(
+                curr_attachment_data, internet_message_id, email_guid
+            )
 
             if data:
                 email_headers_ret.append(data)
-                ret_val, email_headers_info, attach_meta_info = self._extract_ext_properties_from_attachments(curr_attachment_data)
+                ret_val, email_headers_info, attach_meta_info = (
+                    self._extract_ext_properties_from_attachments(curr_attachment_data)
+                )
                 if email_headers_info:
                     email_headers_ret.extend(email_headers_info)
                 if attach_meta_info:
@@ -2475,12 +2845,20 @@ class EWSOnPremConnector(BaseConnector):
                 # But update it with the call to the xml_get_attachments_data(..) There might be more info
                 # that has to be updated
                 curr_attach_meta_info = self._get_attachment_meta_info(
-                    curr_attachment_data["m:Items"], "t:FileAttachment", internet_message_id, email_guid
+                    curr_attachment_data["m:Items"],
+                    "t:FileAttachment",
+                    internet_message_id,
+                    email_guid,
                 )
                 if curr_attach_meta_info:
                     # find the attachment in the list and update it
                     matched_meta_info = list(
-                        [x for x in attach_meta_info_ret if x.get("attachmentId", "foo1") == curr_attach_meta_info.get("attachmentId", "foo2")]
+                        [
+                            x
+                            for x in attach_meta_info_ret
+                            if x.get("attachmentId", "foo1")
+                            == curr_attach_meta_info.get("attachmentId", "foo2")
+                        ]
                     )
                     if matched_meta_info:
                         matched_meta_info[0].update(curr_attach_meta_info)
@@ -2504,15 +2882,21 @@ class EWSOnPremConnector(BaseConnector):
             [headers.update({x[0]: self._get_string(x[1], charset)}) for x in email_headers]
         except Exception as e:
             error_text = self._get_error_message_from_exception(e)
-            self.debug_print(f"Error occurred while converting the header tuple into a dictionary. {error_text}")
+            self.debug_print(
+                f"Error occurred while converting the header tuple into a dictionary. {error_text}"
+            )
 
         # Handle received separately
         try:
             received_headers = list()
-            received_headers = [self._get_string(x[1], charset) for x in email_headers if x[0].lower() == "received"]
+            received_headers = [
+                self._get_string(x[1], charset) for x in email_headers if x[0].lower() == "received"
+            ]
         except Exception as e:
             error_text = self._get_error_message_from_exception(e)
-            self.debug_print(f"Error occurred while handling the received header tuple separately. {error_text}")
+            self.debug_print(
+                f"Error occurred while handling the received header tuple separately. {error_text}"
+            )
 
         if received_headers:
             headers["Received"] = received_headers
@@ -2546,7 +2930,10 @@ class EWSOnPremConnector(BaseConnector):
 
                 headers_lower = ews_soap.EXTENDED_PROPERTY_HEADERS.lower()
                 headers_resp_lower = ews_soap.EXTENDED_PROPERTY_HEADERS_RESPONSE.lower()
-                if property_tag.lower() == headers_lower or property_tag.lower() == headers_resp_lower:
+                if (
+                    property_tag.lower() == headers_lower
+                    or property_tag.lower() == headers_resp_lower
+                ):
                     email_headers = self._extract_email_headers(value)
                     if email_headers is not None:
                         headers.update(email_headers)
@@ -2616,7 +3003,9 @@ class EWSOnPremConnector(BaseConnector):
         if data:
             email_header_list.append(data)
 
-        _ret_val, attach_email_headers, attach_meta_info = self._extract_ext_properties_from_attachments(resp_json)
+        _ret_val, attach_email_headers, attach_meta_info = (
+            self._extract_ext_properties_from_attachments(resp_json)
+        )
 
         if attach_email_headers:
             email_header_list.extend(attach_email_headers)
@@ -2656,7 +3045,9 @@ class EWSOnPremConnector(BaseConnector):
             data = ews_soap.xml_get_emails_data([email_id])
         except Exception as e:
             error_text = self._get_error_message_from_exception(e)
-            return action_result.set_status(phantom.APP_ERROR, f"Parameter validation failed for the ID. {error_text}")
+            return action_result.set_status(
+                phantom.APP_ERROR, f"Parameter validation failed for the ID. {error_text}"
+            )
 
         ret_val, resp_json = self._make_rest_call(action_result, data, self._check_getitem_response)
 
@@ -2682,14 +3073,18 @@ class EWSOnPremConnector(BaseConnector):
         poll_user = config.get(EWS_JSON_POLL_USER, config[phantom.APP_JSON_USERNAME])
 
         if not poll_user:
-            return action_result.set_status(phantom.APP_ERROR, "Polling User Email not specified, cannot continue"), None
+            return action_result.set_status(
+                phantom.APP_ERROR, "Polling User Email not specified, cannot continue"
+            ), None
 
         self._target_user = poll_user
 
         folder_path = config.get(EWS_JSON_POLL_FOLDER, "Inbox")
 
         is_public_folder = config.get(EWS_JSON_IS_PUBLIC_FOLDER, False)
-        ret_val, folder_info = self._get_folder_info(poll_user, folder_path, action_result, is_public_folder)
+        ret_val, folder_info = self._get_folder_info(
+            poll_user, folder_path, action_result, is_public_folder
+        )
 
         if phantom.is_fail(ret_val):
             return ret_val, None
@@ -2702,7 +3097,12 @@ class EWSOnPremConnector(BaseConnector):
             order = "Descending"
 
         data = ews_soap.xml_get_email_ids(
-            poll_user, order=order, offset=offset, max_emails=max_emails, folder_id=folder_id, restriction=restriction
+            poll_user,
+            order=order,
+            offset=offset,
+            max_emails=max_emails,
+            folder_id=folder_id,
+            restriction=restriction,
         )
 
         ret_val, resp_json = self._make_rest_call(action_result, data, self._check_find_response)
@@ -2718,20 +3118,28 @@ class EWSOnPremConnector(BaseConnector):
         resp_json = resp_json.get("m:RootFolder")
 
         if not resp_json:
-            return action_result.set_status(phantom.APP_ERROR, "Result does not contain required RootFolder key"), None
+            return action_result.set_status(
+                phantom.APP_ERROR, "Result does not contain required RootFolder key"
+            ), None
 
         items = resp_json.get("t:Items")
 
         if items is None:
             self.debug_print("Items is None")
-            return action_result.set_status(phantom.APP_SUCCESS, "Result does not contain items key. Possibly no emails in folder"), None
+            return action_result.set_status(
+                phantom.APP_SUCCESS,
+                "Result does not contain items key. Possibly no emails in folder",
+            ), None
 
         items = resp_json.get("t:Items", {}).get("t:Message", [])
 
         if not isinstance(items, list):
             items = [items]
 
-        email_infos = [{"id": x["t:ItemId"]["@Id"], "last_modified_time": x["t:LastModifiedTime"]} for x in items]
+        email_infos = [
+            {"id": x["t:ItemId"]["@Id"], "last_modified_time": x["t:LastModifiedTime"]}
+            for x in items
+        ]
 
         return phantom.APP_SUCCESS, email_infos
 
@@ -2742,19 +3150,25 @@ class EWSOnPremConnector(BaseConnector):
         if email_ids is None:
             return action_result.set_status(phantom.APP_ERROR, "Did not get access to email IDs")
 
-        self.save_progress("Got {} email{}".format(len(email_ids), "" if len(email_ids) == 1 else "s"))
+        self.save_progress(
+            "Got {} email{}".format(len(email_ids), "" if len(email_ids) == 1 else "s")
+        )
 
         failed_emails_parsing_list = []
         self._failed_email_ids = []
         for i, email_id in enumerate(email_ids):
-            self.send_progress(f"Querying email # {i + 1} with id: {self._pprint_email_id(email_id)}")
+            self.send_progress(
+                f"Querying email # {i + 1} with id: {self._pprint_email_id(email_id)}"
+            )
             try:
                 ret_val = self._process_email_id(email_id)
                 if phantom.is_fail(ret_val):
                     failed_emails_parsing_list.append(email_id)
             except Exception as e:
                 error_text = self._get_error_message_from_exception(e)
-                self.debug_print(f"Error occurred in _process_email_id # {i} with Message ID: {email_id}. {error_text}")
+                self.debug_print(
+                    f"Error occurred in _process_email_id # {i} with Message ID: {email_id}. {error_text}"
+                )
 
                 failed_emails_parsing_list.append(email_id)
 
@@ -2762,19 +3176,22 @@ class EWSOnPremConnector(BaseConnector):
 
         if len(failed_emails_parsing_list) == len(email_ids):
             return action_result.set_status(
-                phantom.APP_ERROR, f"ErrorExp in _process_email_id for all the email IDs: {failed_emails_parsing_list!s}"
+                phantom.APP_ERROR,
+                f"ErrorExp in _process_email_id for all the email IDs: {failed_emails_parsing_list!s}",
             )
 
         if failed_emails_parsing_list:
-            message = (
-                f"Failed to parse {len(failed_emails_parsing_list)} of {len(email_ids)} emails; failed email IDs: {failed_emails_parsing_list!s}"
-            )
+            message = f"Failed to parse {len(failed_emails_parsing_list)} of {len(email_ids)} emails; failed email IDs: {failed_emails_parsing_list!s}"
             self.save_progress(message)
-            action_result.update_summary({"failed_email_ids": [str(email_id) for email_id in failed_emails_parsing_list]})
+            action_result.update_summary(
+                {"failed_email_ids": [str(email_id) for email_id in failed_emails_parsing_list]}
+            )
             return action_result.set_status(phantom.APP_SUCCESS, message)
 
         if self._skipped_emails > 0:
-            self.save_progress(f"Skipped emails: {self._skipped_emails}. (For more details, check the logs)")
+            self.save_progress(
+                f"Skipped emails: {self._skipped_emails}. (For more details, check the logs)"
+            )
 
         return action_result.set_status(phantom.APP_SUCCESS)
 
@@ -2800,28 +3217,39 @@ class EWSOnPremConnector(BaseConnector):
         # Get the maximum number of emails that we can pull, same as container count
         try:
             max_emails = int(param[phantom.APP_JSON_CONTAINER_COUNT])
-            if max_emails == 0 or (max_emails and (not str(max_emails).isdigit() or max_emails <= 0)):
+            if max_emails == 0 or (
+                max_emails and (not str(max_emails).isdigit() or max_emails <= 0)
+            ):
                 return action_result.set_status(
-                    phantom.APP_ERROR, "Please provide a valid non-zero positive integer value in 'container_count' parameter"
+                    phantom.APP_ERROR,
+                    "Please provide a valid non-zero positive integer value in 'container_count' parameter",
                 )
         except Exception:
             return self.set_status(phantom.APP_ERROR, "Invalid container count")
 
-        self.save_progress("Will be ingesting all possible artifacts (ignoring max artifacts value) for POLL NOW")
+        self.save_progress(
+            "Will be ingesting all possible artifacts (ignoring max artifacts value) for POLL NOW"
+        )
 
         email_id = param.get(phantom.APP_JSON_CONTAINER_ID)
         email_ids = [email_id]
 
         # get the user
-        poll_user = UnicodeDammit(config.get(EWS_JSON_POLL_USER, config[phantom.APP_JSON_USERNAME])).unicode_markup
+        poll_user = UnicodeDammit(
+            config.get(EWS_JSON_POLL_USER, config[phantom.APP_JSON_USERNAME])
+        ).unicode_markup
 
         if not poll_user:
-            return action_result.set_status(phantom.APP_ERROR, "Polling User Email not specified, cannot continue"), None
+            return action_result.set_status(
+                phantom.APP_ERROR, "Polling User Email not specified, cannot continue"
+            ), None
 
         self._target_user = poll_user
 
         if not email_id:
-            self.save_progress(f"POLL NOW Getting {max_emails} '{config[EWS_JSON_INGEST_MANNER]}' email ids")
+            self.save_progress(
+                f"POLL NOW Getting {max_emails} '{config[EWS_JSON_INGEST_MANNER]}' email ids"
+            )
 
             ret_val, email_infos = self._get_email_infos_to_process(0, max_emails, action_result)
 
@@ -2829,7 +3257,9 @@ class EWSOnPremConnector(BaseConnector):
                 return action_result.get_status()
 
             if not email_infos:
-                return action_result.set_status(phantom.APP_SUCCESS, "No emails found for the ingestion process")
+                return action_result.set_status(
+                    phantom.APP_SUCCESS, "No emails found for the ingestion process"
+                )
 
             email_ids = [x["id"] for x in email_infos]
         else:
@@ -2845,7 +3275,11 @@ class EWSOnPremConnector(BaseConnector):
     def _get_restriction(self):
         config = self.get_config()
 
-        emails_after_key = "last_ingested_format" if config[EWS_JSON_INGEST_MANNER] == EWS_INGEST_LATEST_EMAILS else "last_email_format"
+        emails_after_key = (
+            "last_ingested_format"
+            if config[EWS_JSON_INGEST_MANNER] == EWS_INGEST_LATEST_EMAILS
+            else "last_email_format"
+        )
 
         date_time_string = self._state.get(emails_after_key)
 
@@ -2912,13 +3346,17 @@ class EWSOnPremConnector(BaseConnector):
 
         # Fetch first_run_max_emails for asset configuration
         first_run_max_emails = config[EWS_JSON_FIRST_RUN_MAX_EMAILS]
-        ret_val, first_run_max_emails = self._validate_integer(action_result, first_run_max_emails, "Maximum Emails to Poll First Time")
+        ret_val, first_run_max_emails = self._validate_integer(
+            action_result, first_run_max_emails, "Maximum Emails to Poll First Time"
+        )
         if phantom.is_fail(ret_val):
             return action_result.get_status()
 
         # Fetch max_containers for asset configuration
         max_containers = config[EWS_JSON_POLL_MAX_CONTAINERS]
-        ret_val, max_containers = self._validate_integer(action_result, max_containers, "Maximum Containers for Scheduled Polling")
+        ret_val, max_containers = self._validate_integer(
+            action_result, max_containers, "Maximum Containers for Scheduled Polling"
+        )
         if phantom.is_fail(ret_val):
             return action_result.get_status()
 
@@ -2940,19 +3378,25 @@ class EWSOnPremConnector(BaseConnector):
         while True:
             cycles += 1
             if cycles > max_cycles:
-                self.debug_print(f"Stopping ingestion after {max_cycles} cycles without reaching the run limit")
+                self.debug_print(
+                    f"Stopping ingestion after {max_cycles} cycles without reaching the run limit"
+                )
                 break
             self._dup_data = 0
             self._skipped_emails = 0
             restriction = self._get_restriction()
 
-            ret_val, email_infos = self._get_email_infos_to_process(0, max_emails, action_result, restriction)
+            ret_val, email_infos = self._get_email_infos_to_process(
+                0, max_emails, action_result, restriction
+            )
 
             if phantom.is_fail(ret_val) or email_infos is None:
                 return action_result.get_status()
 
             if not email_infos:
-                return action_result.set_status(phantom.APP_SUCCESS, f"No emails found for the restriction: {restriction!s}")
+                return action_result.set_status(
+                    phantom.APP_SUCCESS, f"No emails found for the restriction: {restriction!s}"
+                )
 
             if len(email_infos) < max_emails:
                 self._less_data = True
@@ -2969,16 +3413,21 @@ class EWSOnPremConnector(BaseConnector):
 
             failed_ids = set(self._failed_email_ids)
             if failed_ids:
-                self._failed_email_infos.extend(email_info for email_info in email_infos if email_info["id"] in failed_ids)
+                self._failed_email_infos.extend(
+                    email_info for email_info in email_infos if email_info["id"] in failed_ids
+                )
 
-            max_emails, total_ingested = self._manage_data_duplication(email_infos, email_index, max_emails, total_ingested, limit)
+            max_emails, total_ingested = self._manage_data_duplication(
+                email_infos, email_index, max_emails, total_ingested, limit
+            )
             if not max_emails:
                 break
 
         if self._failed_email_infos:
             try:
                 oldest_failed = min(
-                    datetime.strptime(email_info["last_modified_time"], DATETIME_FORMAT) for email_info in self._failed_email_infos
+                    datetime.strptime(email_info["last_modified_time"], DATETIME_FORMAT)
+                    for email_info in self._failed_email_infos
                 )
                 rewind = (oldest_failed - timedelta(seconds=1)).strftime(DATETIME_FORMAT)
                 for state_key in ("last_ingested_format", "last_email_format"):
@@ -2989,7 +3438,9 @@ class EWSOnPremConnector(BaseConnector):
                 else:
                     self.save_state(self.rsh._encrypt_state(deepcopy(self._state)))
             except Exception as e:
-                self.debug_print(f"Unable to rewind checkpoint past failed emails: {self._get_error_message_from_exception(e)}")
+                self.debug_print(
+                    f"Unable to rewind checkpoint past failed emails: {self._get_error_message_from_exception(e)}"
+                )
 
         # Save the state file data only if the ingestion gets successfully completed
         if self._state.get("first_run", True):
@@ -3021,8 +3472,10 @@ class EWSOnPremConnector(BaseConnector):
             error_text = "\n".join(split_lines)
             error_text = error_text.replace("{", "{{").replace("}", "}}")
         except Exception:
-            error_text = "Can't process response from server. Status Code: {} Data from server: {}".format(
-                response.status_code, response.text.replace("{", "{{").replace("}", "}}")
+            error_text = (
+                "Can't process response from server. Status Code: {} Data from server: {}".format(
+                    response.status_code, response.text.replace("{", "{{").replace("}", "}}")
+                )
             )
 
         if len(error_text) > 500:
@@ -3046,7 +3499,9 @@ class EWSOnPremConnector(BaseConnector):
         message_trace_id = param.get("message_trace_id", "")
 
         if (start_date and not end_date) or (end_date and not start_date):
-            return action_result.set_status(phantom.APP_ERROR, "Please specify both the 'start date' and 'end date' parameters"), {}
+            return action_result.set_status(
+                phantom.APP_ERROR, "Please specify both the 'start date' and 'end date' parameters"
+            ), {}
 
         params = {}
         if sender_address:
@@ -3112,7 +3567,9 @@ class EWSOnPremConnector(BaseConnector):
 
         config = self.get_config()
         if phantom.APP_JSON_PASSWORD not in config:
-            return action_result.set_status(phantom.APP_ERROR, "Password is required for the 'trace email' action")
+            return action_result.set_status(
+                phantom.APP_ERROR, "Password is required for the 'trace email' action"
+            )
 
         password = config[phantom.APP_JSON_PASSWORD]
         username = config[phantom.APP_JSON_USERNAME].replace("/", "\\")
@@ -3132,7 +3589,10 @@ class EWSOnPremConnector(BaseConnector):
                 results.extend(r_json["d"]["results"])
                 trace_url = r_json["d"].get("__next")
                 if trace_url and not self._is_safe_trace_url(trace_url):
-                    return action_result.set_status(phantom.APP_ERROR, "The message trace response contained an unsafe pagination URL")
+                    return action_result.set_status(
+                        phantom.APP_ERROR,
+                        "The message trace response contained an unsafe pagination URL",
+                    )
 
                 # Break if we got all the data we want or if there is no more data to fetch
                 if not trace_url or len(results) > maxi:
@@ -3215,7 +3675,9 @@ if __name__ == "__main__":
     argparser.add_argument("input_test_json", help="Input Test JSON file")
     argparser.add_argument("-u", "--username", help="username", required=False)
     argparser.add_argument("-p", "--password", help="password", required=False)
-    argparser.add_argument("-v", "--verify", action="store_true", help="verify", required=False, default=False)
+    argparser.add_argument(
+        "-v", "--verify", action="store_true", help="verify", required=False, default=False
+    )
 
     args = argparser.parse_args()
     session_id = None
@@ -3247,7 +3709,13 @@ if __name__ == "__main__":
             headers["Referer"] = phantom_url
 
             print("Logging into Platform to get the session id")
-            r2 = requests.post(phantom_url, verify=verify, data=data, headers=headers, timeout=DEFAULT_REQUEST_TIMEOUT)
+            r2 = requests.post(
+                phantom_url,
+                verify=verify,
+                data=data,
+                headers=headers,
+                timeout=DEFAULT_REQUEST_TIMEOUT,
+            )
             session_id = r2.cookies["sessionid"]
         except Exception as e:
             print(f"Unable to get session id from the platform. Error: {e}")
@@ -3288,6 +3756,8 @@ if __name__ == "__main__":
             }
 
             process_email = ProcessEmail()
-            ret_val, message = process_email.process_email(connector, raw_email, "manual_parsing", config, None)
+            ret_val, message = process_email.process_email(
+                connector, raw_email, "manual_parsing", config, None
+            )
 
     sys.exit(0)

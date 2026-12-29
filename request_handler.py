@@ -66,7 +66,8 @@ class Office365RequestHandler:
         }
         try:
             # Ignoring request-sensitive-data semgrep check as it is a false positive
-            r = requests.post(f"{request_url}/token", data=body, proxies=proxy, timeout=60)  # nosemgrep
+            # nosemgrep
+            r = requests.post(f"{request_url}/token", data=body, proxies=proxy, timeout=60)
             r.raise_for_status()
             resp_json = r.json()
         except Exception as e:
@@ -113,7 +114,10 @@ class Office365RequestHandler:
 class RequestStateHandler:
     def __init__(self, asset_id):
         asset_id = str(asset_id)
-        if asset_id and (asset_id.isalnum() or re.fullmatch(r"[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}", asset_id)):
+        if asset_id and (
+            asset_id.isalnum()
+            or re.fullmatch(r"[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}", asset_id)
+        ):
             self._asset_id = asset_id
         else:
             raise AttributeError("RequestStateHandler got invalid asset_id")

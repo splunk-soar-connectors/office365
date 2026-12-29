@@ -52,7 +52,9 @@ def xml_get_mark_as_junk(input_item_ids, is_junk=None, move_item=None):
     item_ids = M.ItemIds()
     [item_ids.append(T.ItemId({"Id": x})) for x in input_item_ids]
 
-    mark_as_junk = M.MarkAsJunk({"IsJunk": (str(is_junk)).lower()}, {"MoveItem": (str(move_item)).lower()}, item_ids)
+    mark_as_junk = M.MarkAsJunk(
+        {"IsJunk": (str(is_junk)).lower()}, {"MoveItem": (str(move_item)).lower()}, item_ids
+    )
 
     return mark_as_junk
 
@@ -62,12 +64,16 @@ def xml_get_restriction(greater_than_time=None, message_id=None):
 
     if greater_than_time:
         greater_than_time = T.IsGreaterThan(
-            T.FieldURI({"FieldURI": "item:LastModifiedTime"}), T.FieldURIOrConstant(T.Constant({"Value": greater_than_time}))
+            T.FieldURI({"FieldURI": "item:LastModifiedTime"}),
+            T.FieldURIOrConstant(T.Constant({"Value": greater_than_time})),
         )
         filters.append(greater_than_time)
 
     if message_id:
-        message_id = T.IsNotEqualTo(T.FieldURI({"FieldURI": "item:ItemId"}), T.FieldURIOrConstant(T.Constant({"Value": message_id})))
+        message_id = T.IsNotEqualTo(
+            T.FieldURI({"FieldURI": "item:ItemId"}),
+            T.FieldURIOrConstant(T.Constant({"Value": message_id})),
+        )
         filters.append(message_id)
 
     if not filters:
@@ -84,26 +90,37 @@ def xml_get_restriction(greater_than_time=None, message_id=None):
 def xml_get_email_ids(user, folder_id, order, offset, max_emails, restriction):
     elements = []
 
-    additional_properties = T.AdditionalProperties(T.FieldURI({"FieldURI": "item:LastModifiedTime"}))
+    additional_properties = T.AdditionalProperties(
+        T.FieldURI({"FieldURI": "item:LastModifiedTime"})
+    )
 
     item_shape = M.ItemShape(T.BaseShape("IdOnly"), additional_properties)
 
     elements.append(item_shape)
 
-    page = M.IndexedPageItemView({"MaxEntriesReturned": str(max_emails)}, {"Offset": str(offset)}, {"BasePoint": "Beginning"})
+    page = M.IndexedPageItemView(
+        {"MaxEntriesReturned": str(max_emails)}, {"Offset": str(offset)}, {"BasePoint": "Beginning"}
+    )
 
     elements.append(page)
 
     if restriction:
         elements.append(restriction)
 
-    sort_order = M.SortOrder(T.FieldOrder({"Order": order}, T.FieldURI({"FieldURI": "item:LastModifiedTime"})))
+    sort_order = M.SortOrder(
+        T.FieldOrder({"Order": order}, T.FieldURI({"FieldURI": "item:LastModifiedTime"}))
+    )
 
     elements.append(sort_order)
 
     # Treat it as a "inbox"
     parent_folder_ids = M.ParentFolderIds(
-        T.DistinguishedFolderId({"Id": folder_id}, T.Mailbox(T.EmailAddress(UnicodeDammit(user).unicode_markup.encode("utf-8").decode("utf-8"))))
+        T.DistinguishedFolderId(
+            {"Id": folder_id},
+            T.Mailbox(
+                T.EmailAddress(UnicodeDammit(user).unicode_markup.encode("utf-8").decode("utf-8"))
+            ),
+        )
     )
 
     if folder_id != "inbox":
@@ -122,7 +139,8 @@ def xml_get_resolve_names(email):
     """
 
     return M.ResolveNames(
-        {"ReturnFullContactData": "true"}, M.UnresolvedEntry(UnicodeDammit(email).unicode_markup.encode("utf-8").decode("utf-8"))
+        {"ReturnFullContactData": "true"},
+        M.UnresolvedEntry(UnicodeDammit(email).unicode_markup.encode("utf-8").decode("utf-8")),
     )
 
 
@@ -133,7 +151,11 @@ def get_expand_dl(email):
 
     # All documentation says that Mailbox should be a "T", but that just throws an error
     # it has to be an "M" for things to work
-    return M.ExpandDL(M.Mailbox(T.EmailAddress(UnicodeDammit(email).unicode_markup.encode("utf-8").decode("utf-8"))))
+    return M.ExpandDL(
+        M.Mailbox(
+            T.EmailAddress(UnicodeDammit(email).unicode_markup.encode("utf-8").decode("utf-8"))
+        )
+    )
 
 
 def xml_get_attachments_data(attachment_ids_to_query):
@@ -153,7 +175,12 @@ def xml_get_attachments_data(attachment_ids_to_query):
         T.FieldURI({"FieldURI": "item:LastModifiedTime"}),
     )
 
-    attachment_shape = M.AttachmentShape(T.IncludeMimeContent("true"), T.BodyType("Best"), T.FilterHtmlContent("true"), additional_properties)
+    attachment_shape = M.AttachmentShape(
+        T.IncludeMimeContent("true"),
+        T.BodyType("Best"),
+        T.FilterHtmlContent("true"),
+        additional_properties,
+    )
 
     attachment_ids = M.AttachmentIds()
     [attachment_ids.append(T.AttachmentId({"Id": x})) for x in attachment_ids_to_query]
@@ -183,7 +210,9 @@ def xml_get_emails_data(email_ids):
         T.FieldURI({"FieldURI": "item:Body"}),
     )
 
-    item_shape = M.ItemShape(T.BaseShape("Default"), T.IncludeMimeContent("true"), additional_properties)
+    item_shape = M.ItemShape(
+        T.BaseShape("Default"), T.IncludeMimeContent("true"), additional_properties
+    )
 
     item_ids = M.ItemIds()
     [item_ids.append(T.ItemId({"Id": x})) for x in email_ids]
@@ -203,7 +232,13 @@ def get_search_request_aqs(folder_ids, aqs, email_range="0-10"):
         T.FieldURI({"FieldURI": "message:Sender"}),
         T.FieldURI({"FieldURI": "message:InternetMessageId"}),
         T.FieldURI({"FieldURI": "item:DateTimeReceived"}),
-        T.ExtendedFieldURI({"PropertySetId": "aa3df801-4fc7-401f-bbc1-7c93d6498c2e", "PropertyName": "ItemIndex", "PropertyType": "Integer"}),
+        T.ExtendedFieldURI(
+            {
+                "PropertySetId": "aa3df801-4fc7-401f-bbc1-7c93d6498c2e",
+                "PropertyName": "ItemIndex",
+                "PropertyType": "Integer",
+            }
+        ),
     )
 
     item_shape = M.ItemShape(T.BaseShape("IdOnly"), additional_properties)
@@ -212,11 +247,17 @@ def get_search_request_aqs(folder_ids, aqs, email_range="0-10"):
     # IndexedPageItemView
     mini, maxi = (int(x) for x in email_range.split("-"))
 
-    page = M.IndexedPageItemView({"MaxEntriesReturned": str(maxi - mini + 1)}, {"Offset": str(mini)}, {"BasePoint": "Beginning"})
+    page = M.IndexedPageItemView(
+        {"MaxEntriesReturned": str(maxi - mini + 1)},
+        {"Offset": str(mini)},
+        {"BasePoint": "Beginning"},
+    )
     elements.append(page)
 
     # sort order
-    sort_order = M.SortOrder(T.FieldOrder({"Order": "Descending"}, T.FieldURI({"FieldURI": "item:DateTimeReceived"})))
+    sort_order = M.SortOrder(
+        T.FieldOrder({"Order": "Descending"}, T.FieldURI({"FieldURI": "item:DateTimeReceived"}))
+    )
     elements.append(sort_order)
 
     # parent folder ids
@@ -235,7 +276,15 @@ def get_search_request_aqs(folder_ids, aqs, email_range="0-10"):
     return find_item
 
 
-def get_search_request_filter(folder_ids, subject=None, sender=None, body=None, int_msg_id=None, restriction=None, email_range="0-10"):
+def get_search_request_filter(
+    folder_ids,
+    subject=None,
+    sender=None,
+    body=None,
+    int_msg_id=None,
+    restriction=None,
+    email_range="0-10",
+):
     """
     Link for Restriction node
     https://msdn.microsoft.com/en-us/library/office/aa563791(v=exchg.150).aspx
@@ -256,7 +305,13 @@ def get_search_request_filter(folder_ids, subject=None, sender=None, body=None, 
         T.FieldURI({"FieldURI": "message:Sender"}),
         T.FieldURI({"FieldURI": "message:InternetMessageId"}),
         T.FieldURI({"FieldURI": "item:DateTimeReceived"}),
-        T.ExtendedFieldURI({"PropertySetId": "aa3df801-4fc7-401f-bbc1-7c93d6498c2e", "PropertyName": "ItemIndex", "PropertyType": "Integer"}),
+        T.ExtendedFieldURI(
+            {
+                "PropertySetId": "aa3df801-4fc7-401f-bbc1-7c93d6498c2e",
+                "PropertyName": "ItemIndex",
+                "PropertyType": "Integer",
+            }
+        ),
     )
 
     item_shape = M.ItemShape(T.BaseShape("IdOnly"), additional_properties)
@@ -265,7 +320,11 @@ def get_search_request_filter(folder_ids, subject=None, sender=None, body=None, 
     # IndexedPageItemView
     mini, maxi = (int(x) for x in email_range.split("-"))
 
-    page = M.IndexedPageItemView({"MaxEntriesReturned": str(maxi - mini + 1)}, {"Offset": str(mini)}, {"BasePoint": "Beginning"})
+    page = M.IndexedPageItemView(
+        {"MaxEntriesReturned": str(maxi - mini + 1)},
+        {"Offset": str(mini)},
+        {"BasePoint": "Beginning"},
+    )
     elements.append(page)
 
     # Restriction
@@ -276,21 +335,39 @@ def get_search_request_filter(folder_ids, subject=None, sender=None, body=None, 
             sub_filt = T.Contains(
                 {"ContainmentMode": "Substring", "ContainmentComparison": "IgnoreCase"},
                 T.FieldURI({"FieldURI": "item:Subject"}),
-                T.Constant({"Value": UnicodeDammit(subject).unicode_markup.encode("utf-8").decode("utf-8")}),
+                T.Constant(
+                    {"Value": UnicodeDammit(subject).unicode_markup.encode("utf-8").decode("utf-8")}
+                ),
             )
             filters.append(sub_filt)
 
         if sender:
             sender_filter = T.IsEqualTo(
                 T.FieldURI({"FieldURI": "message:Sender"}),
-                T.FieldURIOrConstant(T.Constant({"Value": UnicodeDammit(sender).unicode_markup.encode("utf-8").decode("utf-8")})),
+                T.FieldURIOrConstant(
+                    T.Constant(
+                        {
+                            "Value": UnicodeDammit(sender)
+                            .unicode_markup.encode("utf-8")
+                            .decode("utf-8")
+                        }
+                    )
+                ),
             )
             filters.append(sender_filter)
 
         if int_msg_id:
             sender_filter = T.IsEqualTo(
                 T.FieldURI({"FieldURI": "message:InternetMessageId"}),
-                T.FieldURIOrConstant(T.Constant({"Value": UnicodeDammit(int_msg_id).unicode_markup.encode("utf-8").decode("utf-8")})),
+                T.FieldURIOrConstant(
+                    T.Constant(
+                        {
+                            "Value": UnicodeDammit(int_msg_id)
+                            .unicode_markup.encode("utf-8")
+                            .decode("utf-8")
+                        }
+                    )
+                ),
             )
             filters.append(sender_filter)
 
@@ -298,7 +375,9 @@ def get_search_request_filter(folder_ids, subject=None, sender=None, body=None, 
             body_filter = T.Contains(
                 {"ContainmentMode": "Substring", "ContainmentComparison": "IgnoreCase"},
                 T.FieldURI({"FieldURI": "item:Body"}),
-                T.Constant({"Value": UnicodeDammit(body).unicode_markup.encode("utf-8").decode("utf-8")}),
+                T.Constant(
+                    {"Value": UnicodeDammit(body).unicode_markup.encode("utf-8").decode("utf-8")}
+                ),
             )
             filters.append(body_filter)
 
@@ -312,7 +391,9 @@ def get_search_request_filter(folder_ids, subject=None, sender=None, body=None, 
         elements.append(restriction)
 
     # sort order
-    sort_order = M.SortOrder(T.FieldOrder({"Order": "Descending"}, T.FieldURI({"FieldURI": "item:DateTimeReceived"})))
+    sort_order = M.SortOrder(
+        T.FieldOrder({"Order": "Descending"}, T.FieldURI({"FieldURI": "item:DateTimeReceived"}))
+    )
     elements.append(sort_order)
 
     # parent folder ids
@@ -338,11 +419,16 @@ def get_update_email(email_id, change_key, categories=None, subject=None):
         for curr_category in categories:
             category_string_list.append(T.String(curr_category))
 
-        cat_node = T.SetItemField(T.FieldURI({"FieldURI": "item:Categories"}), T.Message(T.Categories(*category_string_list)))
+        cat_node = T.SetItemField(
+            T.FieldURI({"FieldURI": "item:Categories"}),
+            T.Message(T.Categories(*category_string_list)),
+        )
         update_node.append(cat_node)
 
     if subject is not None:
-        sub_node = T.SetItemField(T.FieldURI({"FieldURI": "item:Subject"}), T.Message(T.Subject(subject)))
+        sub_node = T.SetItemField(
+            T.FieldURI({"FieldURI": "item:Subject"}), T.Message(T.Subject(subject))
+        )
         update_node.append(sub_node)
 
     update_item = M.UpdateItem(
@@ -366,11 +452,15 @@ def get_delete_email(message_ids):
 
 
 def get_move_email(message_id, folder_id):
-    return M.MoveItem(M.ToFolderId(T.FolderId({"Id": folder_id})), M.ItemIds(T.ItemId({"Id": message_id})))
+    return M.MoveItem(
+        M.ToFolderId(T.FolderId({"Id": folder_id})), M.ItemIds(T.ItemId({"Id": message_id}))
+    )
 
 
 def get_copy_email(message_id, folder_id):
-    return M.CopyItem(M.ToFolderId(T.FolderId({"Id": folder_id})), M.ItemIds(T.ItemId({"Id": message_id})))
+    return M.CopyItem(
+        M.ToFolderId(T.FolderId({"Id": folder_id})), M.ItemIds(T.ItemId({"Id": message_id}))
+    )
 
 
 def xml_get_root_folder_id(user, root_folder_id="root"):
@@ -381,7 +471,12 @@ def xml_get_root_folder_id(user, root_folder_id="root"):
     else:
         par_folder_id = M.ParentFolderIds(
             T.DistinguishedFolderId(
-                {"Id": root_folder_id}, T.Mailbox(T.EmailAddress(UnicodeDammit(user).unicode_markup.encode("utf-8").decode("utf-8")))
+                {"Id": root_folder_id},
+                T.Mailbox(
+                    T.EmailAddress(
+                        UnicodeDammit(user).unicode_markup.encode("utf-8").decode("utf-8")
+                    )
+                ),
             )
         )
 
@@ -409,14 +504,21 @@ def xml_get_children_info(user, child_folder_name=None, parent_folder_id="root",
 
     if query_range:
         mini, maxi = (int(x) for x in query_range.split("-"))
-        page = M.IndexedPageFolderView({"MaxEntriesReturned": str(maxi - mini + 1)}, {"Offset": str(mini)}, {"BasePoint": "Beginning"})
+        page = M.IndexedPageFolderView(
+            {"MaxEntriesReturned": str(maxi - mini + 1)},
+            {"Offset": str(mini)},
+            {"BasePoint": "Beginning"},
+        )
 
         elements.append(page)
 
     filters = []
     restriction = None
 
-    note_equal_to = T.IsEqualTo(T.FieldURI({"FieldURI": "folder:FolderClass"}), T.FieldURIOrConstant(T.Constant({"Value": "IPF.Note"})))
+    note_equal_to = T.IsEqualTo(
+        T.FieldURI({"FieldURI": "folder:FolderClass"}),
+        T.FieldURIOrConstant(T.Constant({"Value": "IPF.Note"})),
+    )
     filters.append(note_equal_to)
 
     traversal = {"Traversal": "Deep"}
@@ -424,7 +526,15 @@ def xml_get_children_info(user, child_folder_name=None, parent_folder_id="root",
     if child_folder_name:
         display_name_equal_to = T.IsEqualTo(
             T.FieldURI({"FieldURI": "folder:DisplayName"}),
-            T.FieldURIOrConstant(T.Constant({"Value": UnicodeDammit(child_folder_name).unicode_markup.encode("utf-8").decode("utf-8")})),
+            T.FieldURIOrConstant(
+                T.Constant(
+                    {
+                        "Value": UnicodeDammit(child_folder_name)
+                        .unicode_markup.encode("utf-8")
+                        .decode("utf-8")
+                    }
+                )
+            ),
         )
         filters.append(display_name_equal_to)
 
@@ -438,7 +548,12 @@ def xml_get_children_info(user, child_folder_name=None, parent_folder_id="root",
         if parent_folder_id == "root":
             par_folder_id = M.ParentFolderIds(
                 T.DistinguishedFolderId(
-                    {"Id": parent_folder_id}, T.Mailbox(T.EmailAddress(UnicodeDammit(user).unicode_markup.encode("utf-8").decode("utf-8")))
+                    {"Id": parent_folder_id},
+                    T.Mailbox(
+                        T.EmailAddress(
+                            UnicodeDammit(user).unicode_markup.encode("utf-8").decode("utf-8")
+                        )
+                    ),
                 )
             )
         elif parent_folder_id == "publicfoldersroot":
@@ -471,7 +586,11 @@ def add_to_envelope(lxml_obj, target_user=None):
 
     if target_user:
         impersonation = T.ExchangeImpersonation(
-            T.ConnectingSID(T.SmtpAddress(UnicodeDammit(target_user).unicode_markup.encode("utf-8").decode("utf-8")))
+            T.ConnectingSID(
+                T.SmtpAddress(
+                    UnicodeDammit(target_user).unicode_markup.encode("utf-8").decode("utf-8")
+                )
+            )
         )
         header.append(impersonation)
 
