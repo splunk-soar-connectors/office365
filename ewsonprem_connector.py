@@ -45,7 +45,7 @@ from requests.auth import AuthBase, HTTPBasicAuth
 from requests.structures import CaseInsensitiveDict
 
 import ews_soap
-from ewsonprem_consts import *
+import ewsonprem_consts as consts
 
 try:
     from urllib.parse import quote_plus, urlparse
@@ -163,7 +163,7 @@ class EWSOnPremConnector(BaseConnector):
                 exec(script, self._script_module.__dict__)
             except Exception as e:
                 self.save_progress(f"Error loading custom script. Error: {e!s}")
-                return self.set_status(phantom.APP_ERROR, EWSONPREM_CONNECTIVITY_TEST_ERROR)
+                return self.set_status(phantom.APP_ERROR, consts.EWSONPREM_CONNECTIVITY_TEST_ERROR)
 
             try:
                 self._preprocess_container = self._script_module.preprocess_container
@@ -171,7 +171,7 @@ class EWSOnPremConnector(BaseConnector):
                 self.save_progress(
                     "Error loading custom script. Does not contain preprocess_container function"
                 )
-                return self.set_status(phantom.APP_ERROR, EWSONPREM_CONNECTIVITY_TEST_ERROR)
+                return self.set_status(phantom.APP_ERROR, consts.EWSONPREM_CONNECTIVITY_TEST_ERROR)
 
         return phantom.APP_SUCCESS
 
@@ -183,8 +183,8 @@ class EWSOnPremConnector(BaseConnector):
             dt_now_str = "{}Z".format(dt_now.strftime("%Y-%m-%dT%H:%M:%S.%f")[:-3])
             dt_plus_str = "{}Z".format(dt_plus.strftime("%Y-%m-%dT%H:%M:%S.%f")[:-3])
 
-            ret_val = EWS_FED_REQUEST_XML.format(
-                ping_url=config[EWS_JSON_FED_PING_URL].split("?")[0],
+            ret_val = consts.EWS_FED_REQUEST_XML.format(
+                ping_url=config[consts.EWS_JSON_FED_PING_URL].split("?")[0],
                 created_date=dt_now_str,
                 expiry_date=dt_plus_str,
                 username=config[phantom.APP_JSON_USERNAME],
@@ -205,10 +205,10 @@ class EWSOnPremConnector(BaseConnector):
             return None, message
 
         required_params = [
-            EWS_JSON_CLIENT_ID,
-            EWS_JSON_FED_PING_URL,
-            EWS_JSON_AUTH_URL,
-            EWS_JSON_FED_VERIFY_CERT,
+            consts.EWS_JSON_CLIENT_ID,
+            consts.EWS_JSON_FED_PING_URL,
+            consts.EWS_JSON_AUTH_URL,
+            consts.EWS_JSON_FED_VERIFY_CERT,
         ]
 
         for required_param in required_params:
@@ -218,7 +218,7 @@ class EWSOnPremConnector(BaseConnector):
                     f"ERROR: {required_param} is a required parameter for Azure/Federated Authentication, please specify one.",
                 )
 
-        client_id = config[EWS_JSON_CLIENT_ID]
+        client_id = config[consts.EWS_JSON_CLIENT_ID]
 
         # create the xml request that we need to send to the ping fed
         fed_request_xml, message = self._get_ping_fed_request_xml(config)
@@ -229,7 +229,7 @@ class EWSOnPremConnector(BaseConnector):
         # Now create the request to the server
         headers = {"Content-Type": "application/soap_xml; charset=utf8"}
 
-        url = config[EWS_JSON_FED_PING_URL]
+        url = config[consts.EWS_JSON_FED_PING_URL]
 
         # POST the request
         try:
@@ -237,7 +237,7 @@ class EWSOnPremConnector(BaseConnector):
                 url,
                 data=fed_request_xml,
                 headers=headers,
-                verify=config[EWS_JSON_FED_VERIFY_CERT],
+                verify=config[consts.EWS_JSON_FED_VERIFY_CERT],
                 timeout=self._timeout,
             )
         except Exception as e:
@@ -264,7 +264,7 @@ class EWSOnPremConnector(BaseConnector):
         saml_assertion_encoded = base64.encodebytes(saml_assertion.encode("utf8"))
 
         # Now work on sending th assertion, to get the token
-        url = f"{config[EWS_JSON_AUTH_URL]}/oauth2/token"
+        url = f"{config[consts.EWS_JSON_AUTH_URL]}/oauth2/token"
 
         # headers
         client_req_id = str(uuid.uuid4())
@@ -489,7 +489,7 @@ class EWSOnPremConnector(BaseConnector):
         try:
             oauth_token = r.json()
             if "error" in oauth_token:
-                if oauth_token["error"] in EWS_ASSET_PARAM_CHECK_LIST_ERRORS:
+                if oauth_token["error"] in consts.EWS_ASSET_PARAM_CHECK_LIST_ERRORS:
                     self._reset_the_state()
                 return None, oauth_token["error_description"]
         except Exception:
@@ -499,19 +499,19 @@ class EWSOnPremConnector(BaseConnector):
         return OAuth2TokenAuth(oauth_token["access_token"], oauth_token["token_type"]), ""
 
     def _set_azure_int_auth(self, config):
-        client_id = config.get(EWS_JSON_CLIENT_ID)
-        client_secret = config.get(EWS_JSON_CLIENT_SECRET)
+        client_id = config.get(consts.EWS_JSON_CLIENT_ID)
+        client_secret = config.get(consts.EWS_JSON_CLIENT_SECRET)
 
         if not client_id:
             return (
                 None,
-                f"ERROR: {EWS_JSON_CLIENT_ID} is a required parameter for Azure Authentication, please specify one.",
+                f"ERROR: {consts.EWS_JSON_CLIENT_ID} is a required parameter for Azure Authentication, please specify one.",
             )
 
         if not client_secret:
             return (
                 None,
-                f"ERROR: {EWS_JSON_CLIENT_SECRET} is a required parameter for Azure Authentication, please specify one.",
+                f"ERROR: {consts.EWS_JSON_CLIENT_SECRET} is a required parameter for Azure Authentication, please specify one.",
             )
 
         if self.get_action_identifier() != phantom.ACTION_ID_TEST_ASSET_CONNECTIVITY:
@@ -537,7 +537,7 @@ class EWSOnPremConnector(BaseConnector):
             "return-client-request-id": "True",
         }
 
-        url = f"{EWS_LOGIN_URL}/common/UserRealm/{username}"
+        url = f"{consts.EWS_LOGIN_URL}/common/UserRealm/{username}"
         params = {"api-version": "1.0"}
 
         try:
@@ -588,19 +588,19 @@ class EWSOnPremConnector(BaseConnector):
 
         username = config[phantom.APP_JSON_USERNAME]
         password = config[phantom.APP_JSON_PASSWORD]
-        client_id = config.get(EWS_JSON_CLIENT_ID)
-        client_secret = config.get(EWS_JSON_CLIENT_SECRET)
+        client_id = config.get(consts.EWS_JSON_CLIENT_ID)
+        client_secret = config.get(consts.EWS_JSON_CLIENT_SECRET)
 
         if not client_id:
             return (
                 None,
-                f"ERROR: {EWS_JSON_CLIENT_ID} is a required parameter for Azure Authentication, please specify one.",
+                f"ERROR: {consts.EWS_JSON_CLIENT_ID} is a required parameter for Azure Authentication, please specify one.",
             )
 
         if not client_secret:
             return (
                 None,
-                f"ERROR: {EWS_JSON_CLIENT_SECRET} is a required parameter for Azure Authentication, please specify one.",
+                f"ERROR: {consts.EWS_JSON_CLIENT_SECRET} is a required parameter for Azure Authentication, please specify one.",
             )
 
         oauth_token = self._state.get("oauth_token")
@@ -623,7 +623,7 @@ class EWSOnPremConnector(BaseConnector):
             return None, domain
 
         headers = {"client-request-id": client_req_id, "return-client-request-id": "True"}
-        url = f"{EWS_LOGIN_URL}/{domain}/oauth2/token"
+        url = f"{consts.EWS_LOGIN_URL}/{domain}/oauth2/token"
         params = None
 
         parsed_base_url = urlparse(self._base_url)
@@ -768,7 +768,7 @@ class EWSOnPremConnector(BaseConnector):
         try:
             error_json = r.json()
             error = error_json["error"]
-            if error in EWS_ASSET_PARAM_CHECK_LIST_ERRORS:
+            if error in consts.EWS_ASSET_PARAM_CHECK_LIST_ERRORS:
                 self._reset_the_state()
             error_desc = error_json["error_description"]
             error_text = f"An error occurred. Error: {error}, description: {error_desc}"
@@ -792,7 +792,7 @@ class EWSOnPremConnector(BaseConnector):
         client_id = config.get("client_id")
         client_secret = config.get("client_secret")
         if not (client_id and client_secret):
-            return None, MISSING_CLIENT_CREDS
+            return None, consts.MISSING_CLIENT_CREDS
 
         client_req_id = str(uuid.uuid4())
         username = config[phantom.APP_JSON_USERNAME]
@@ -801,7 +801,7 @@ class EWSOnPremConnector(BaseConnector):
         if phantom.is_fail(ret_val):
             return None, domain
 
-        url = f"{EWS_LOGIN_URL}/{domain}/oauth2/token"
+        url = f"{consts.EWS_LOGIN_URL}/{domain}/oauth2/token"
 
         parsed_base_url = urlparse(self._base_url)
         headers = {
@@ -844,7 +844,7 @@ class EWSOnPremConnector(BaseConnector):
         :return: Encrypted state
         """
         try:
-            if "oauth_client_token" in state and self.auth_type == AUTH_TYPE_CLIENT_CRED:
+            if "oauth_client_token" in state and self.auth_type == consts.AUTH_TYPE_CLIENT_CRED:
                 self.debug_print("Encrypting the oauth client token")
                 token = state["oauth_client_token"]
                 state["oauth_client_token"]["access_token"] = encryption_helper.encrypt(
@@ -878,7 +878,7 @@ class EWSOnPremConnector(BaseConnector):
         return state
 
     def finalize(self):
-        if self.auth_type == AUTH_TYPE_CLIENT_CRED:
+        if self.auth_type == consts.AUTH_TYPE_CLIENT_CRED:
             self._state = self._encrypt_client_token(self._state)
         else:
             self._state = self.rsh._encrypt_state(self._state)
@@ -888,9 +888,9 @@ class EWSOnPremConnector(BaseConnector):
     def _clean_the_state(self):
         """This method cleans the state."""
         self.debug_print("Cleaning the state")
-        if self.auth_type != AUTH_TYPE_CLIENT_CRED:
+        if self.auth_type != consts.AUTH_TYPE_CLIENT_CRED:
             self._state.pop("oauth_client_token", None)
-        if self.auth_type not in (AUTH_TYPE_AZURE_INTERACTIVE, AUTH_TYPE_AZURE):
+        if self.auth_type not in (consts.AUTH_TYPE_AZURE_INTERACTIVE, consts.AUTH_TYPE_AZURE):
             self._state.pop("oauth_token", None)
 
     def _reset_the_state(self):
@@ -901,15 +901,15 @@ class EWSOnPremConnector(BaseConnector):
         """Called once for every action, all member initializations occur here"""
 
         config = self.get_config()
-        self.auth_type = config.get(EWS_JSON_AUTH_TYPE, AUTH_TYPE_AZURE)
+        self.auth_type = config.get(consts.EWS_JSON_AUTH_TYPE, consts.AUTH_TYPE_AZURE)
         self.rsh = RequestStateHandler(self.get_asset_id())
         self._state = self.load_state()
         if not isinstance(self._state, dict):
             self.debug_print("Resetting the state file with the default format")
             self._state = {"app_version": self.get_app_json().get("app_version")}
-            if self.auth_type == AUTH_TYPE_AZURE_INTERACTIVE:
-                return self.set_status(phantom.APP_ERROR, EWSONPREM_STATE_FILE_CORRUPT_ERROR)
-        if self.auth_type == AUTH_TYPE_CLIENT_CRED:
+            if self.auth_type == consts.AUTH_TYPE_AZURE_INTERACTIVE:
+                return self.set_status(phantom.APP_ERROR, consts.EWSONPREM_STATE_FILE_CORRUPT_ERROR)
+        if self.auth_type == consts.AUTH_TYPE_CLIENT_CRED:
             self._state = self._decrypt_client_token(self._state)
         else:
             self._state, message = self.rsh._decrypt_state(self._state)
@@ -921,16 +921,16 @@ class EWSOnPremConnector(BaseConnector):
 
         self._session = requests.Session()
 
-        self._base_url = config[EWSONPREM_JSON_DEVICE_URL]
+        self._base_url = config[consts.EWSONPREM_JSON_DEVICE_URL]
 
         message = ""
         self._clean_the_state()
         is_oauth_token_missing = self.auth_type in [
-            AUTH_TYPE_AZURE,
-            AUTH_TYPE_AZURE_INTERACTIVE,
+            consts.AUTH_TYPE_AZURE,
+            consts.AUTH_TYPE_AZURE_INTERACTIVE,
         ] and not self._state.get("oauth_token", {}).get("access_token")
         is_oauth_client_token_missing = (
-            self.auth_type == AUTH_TYPE_CLIENT_CRED
+            self.auth_type == consts.AUTH_TYPE_CLIENT_CRED
             and not self._state.get("oauth_client_token", {}).get("access_token")
         )
         self._is_client_id_changed = (
@@ -951,14 +951,14 @@ class EWSOnPremConnector(BaseConnector):
         # The host member extracts the host from the URL, is used in creating status messages
         self._host = self._base_url[self._base_url.find("//") + 2 :]
 
-        self._impersonate = config[EWS_JSON_USE_IMPERSONATE]
+        self._impersonate = config[consts.EWS_JSON_USE_IMPERSONATE]
 
         ret = self._handle_preprocess_scipts()
         if phantom.is_fail(ret):
             return ret
 
         self.set_validator("ipv6", self._is_ip)
-        self._timeout = config.get("timeout", DEFAULT_REQUEST_TIMEOUT)
+        self._timeout = config.get("timeout", consts.DEFAULT_REQUEST_TIMEOUT)
         ret_val, self._timeout = self._validate_integer(self, self._timeout, "Request Timeout")
         if phantom.is_fail(ret_val):
             return self.get_status()
@@ -1087,16 +1087,16 @@ class EWSOnPremConnector(BaseConnector):
 
     def set_authentication_method(self, config):
         "Method for setting authentication"
-        if self.auth_type == AUTH_TYPE_AZURE:
+        if self.auth_type == consts.AUTH_TYPE_AZURE:
             self.save_progress("Using Azure AD authentication")
             self._session.auth, message = self._set_azure_auth(config)
-        elif self.auth_type == AUTH_TYPE_AZURE_INTERACTIVE:
+        elif self.auth_type == consts.AUTH_TYPE_AZURE_INTERACTIVE:
             self.save_progress("Using Azure AD authentication (interactive)")
             self._session.auth, message = self._set_azure_int_auth(config)
-        elif self.auth_type == AUTH_TYPE_FEDERATED:
+        elif self.auth_type == consts.AUTH_TYPE_FEDERATED:
             self.save_progress("Using Federated authentication")
             self._session.auth, message = self._set_federated_auth(config)
-        elif self.auth_type == AUTH_TYPE_CLIENT_CRED:
+        elif self.auth_type == consts.AUTH_TYPE_CLIENT_CRED:
             self._state = self._decrypt_client_token(self._state)
 
             self.save_progress("Using Client credentials authentication")
@@ -1152,7 +1152,7 @@ class EWSOnPremConnector(BaseConnector):
         except Exception as e:
             error_text = self._get_error_message_from_exception(e)
             return result.set_status(
-                phantom.APP_ERROR, EWSONPREM_SERVER_CONNECTIVITY_ERROR, error_text
+                phantom.APP_ERROR, consts.EWSONPREM_SERVER_CONNECTIVITY_ERROR, error_text
             ), resp_json
 
         if hasattr(result, "add_debug_data"):
@@ -1161,7 +1161,7 @@ class EWSOnPremConnector(BaseConnector):
             result.add_debug_data({"r_headers": r.headers})
 
         if r.status_code == 401:
-            if self.auth_type == AUTH_TYPE_CLIENT_CRED:
+            if self.auth_type == consts.AUTH_TYPE_CLIENT_CRED:
                 self._state.pop("oauth_client_token", None)
             ret, message = self.set_authentication_method(config)
             if phantom.is_fail(ret):
@@ -1177,14 +1177,14 @@ class EWSOnPremConnector(BaseConnector):
             except Exception as e:
                 error_text = self._get_error_message_from_exception(e)
                 return result.set_status(
-                    phantom.APP_ERROR, EWSONPREM_SERVER_CONNECTIVITY_ERROR, error_text
+                    phantom.APP_ERROR, consts.EWSONPREM_SERVER_CONNECTIVITY_ERROR, error_text
                 ), resp_json
 
         if not (200 <= r.status_code <= 399):
             # error
             detail = self._get_http_error_details(r)
             if r.status_code == 401:
-                detail = f"{detail}. {EWS_MODIFY_CONFIG}"
+                detail = f"{detail}. {consts.EWS_MODIFY_CONFIG}"
             message = f"Call failed with HTTP Code: {r.status_code}"
             if r.reason:
                 message = f"{message}. Reason: {r.reason}"
@@ -1200,7 +1200,7 @@ class EWSOnPremConnector(BaseConnector):
             resp_json = json.loads(json.dumps(resp_json))
         except Exception as e:
             # r.text is guaranteed to be NON None, it will be empty, but not None
-            msg_string = EWSONPREM_JSON_PARSE_ERROR.format(raw_text=r.text)
+            msg_string = consts.EWSONPREM_JSON_PARSE_ERROR.format(raw_text=r.text)
             error_text = self._get_error_message_from_exception(e)
             return result.set_status(phantom.APP_ERROR, msg_string, error_text), resp_json
 
@@ -1214,14 +1214,14 @@ class EWSOnPremConnector(BaseConnector):
         try:
             resp_message = check_response(resp_json)
         except Exception as e:
-            msg_string = EWSONPREM_JSON_PARSE_ERROR.format(raw_text=r.text)
+            msg_string = consts.EWSONPREM_JSON_PARSE_ERROR.format(raw_text=r.text)
             error_text = self._get_error_message_from_exception(e)
             return result.set_status(phantom.APP_ERROR, msg_string, error_text), resp_json
 
         if isinstance(resp_message, list):
             if fail_on_response_errors:
                 response_errors = [
-                    EWSONPREM_FROM_SERVER_ERROR.format(**self._get_error_details(message))
+                    consts.EWSONPREM_FROM_SERVER_ERROR.format(**self._get_error_details(message))
                     for message in resp_message
                     if message.get("@ResponseClass", "") == "Error"
                 ]
@@ -1239,7 +1239,9 @@ class EWSOnPremConnector(BaseConnector):
         if resp_class == "Error":
             return result.set_status(
                 phantom.APP_ERROR,
-                EWSONPREM_FROM_SERVER_ERROR.format(**(self._get_error_details(resp_message))),
+                consts.EWSONPREM_FROM_SERVER_ERROR.format(
+                    **(self._get_error_details(resp_message))
+                ),
             ), resp_json
 
         return phantom.APP_SUCCESS, resp_message
@@ -1265,13 +1267,13 @@ class EWSOnPremConnector(BaseConnector):
             action_result.set_status(phantom.APP_ERROR, action_result.get_message())
 
             # Append the message to display
-            self.save_progress(EWSONPREM_CONNECTIVITY_TEST_ERROR)
+            self.save_progress(consts.EWSONPREM_CONNECTIVITY_TEST_ERROR)
 
             # return error
             return phantom.APP_ERROR
 
         # Set the status of the connector result
-        self.save_progress(EWSONPREM_CONNECTIVITY_TEST_SUCCESS)
+        self.save_progress(consts.EWSONPREM_CONNECTIVITY_TEST_SUCCESS)
         return action_result.set_status(phantom.APP_SUCCESS)
 
     def _get_child_folder_infos(self, user, action_result, parent_folder_info):
@@ -1394,10 +1396,10 @@ class EWSOnPremConnector(BaseConnector):
                 phantom.APP_ERROR, "Invalid range value, min_offset greater than max_offset"
             )
 
-        if maxi > EWSONPREM_MAX_END_OFFSET_VAL:
+        if maxi > consts.EWSONPREM_MAX_END_OFFSET_VAL:
             return action_result.set_status(
                 phantom.APP_ERROR,
-                f"Invalid range value. The max_offset value cannot be greater than {EWSONPREM_MAX_END_OFFSET_VAL}",
+                f"Invalid range value. The max_offset value cannot be greater than {consts.EWSONPREM_MAX_END_OFFSET_VAL}",
             )
 
         return phantom.APP_SUCCESS
@@ -1508,12 +1510,12 @@ class EWSOnPremConnector(BaseConnector):
 
         action_result = self.add_action_result(ActionResult(dict(param)))
 
-        subject = param.get(EWSONPREM_JSON_SUBJECT, "")
-        sender = param.get(EWSONPREM_JSON_FROM, "")
-        body = param.get(EWSONPREM_JSON_BODY, "")
-        int_msg_id = param.get(EWSONPREM_JSON_INT_MSG_ID, "")
-        aqs = param.get(EWSONPREM_JSON_QUERY, "")
-        is_public_folder = param.get(EWS_JSON_IS_PUBLIC_FOLDER, False)
+        subject = param.get(consts.EWSONPREM_JSON_SUBJECT, "")
+        sender = param.get(consts.EWSONPREM_JSON_FROM, "")
+        body = param.get(consts.EWSONPREM_JSON_BODY, "")
+        int_msg_id = param.get(consts.EWSONPREM_JSON_INT_MSG_ID, "")
+        aqs = param.get(consts.EWSONPREM_JSON_QUERY, "")
+        is_public_folder = param.get(consts.EWS_JSON_IS_PUBLIC_FOLDER, False)
 
         try:
             if aqs:
@@ -1540,9 +1542,9 @@ class EWSOnPremConnector(BaseConnector):
 
         # Connectivity
         self.save_progress(phantom.APP_PROG_CONNECTING_TO_ELLIPSES, self._host)
-        user = param[EWSONPREM_JSON_EMAIL]
+        user = param[consts.EWSONPREM_JSON_EMAIL]
 
-        folder_path = param.get(EWSONPREM_JSON_FOLDER)
+        folder_path = param.get(consts.EWSONPREM_JSON_FOLDER)
 
         self._target_user = user
         ignore_subfolders = param.get("ignore_subfolders", False)
@@ -1552,7 +1554,7 @@ class EWSOnPremConnector(BaseConnector):
         #     folder_path if folder_path else "All Folders",
         #     " (and the children)" if (not ignore_subfolders) else ""))
 
-        email_range = param.get(EWSONPREM_JSON_RANGE, "0-10")
+        email_range = param.get(consts.EWSONPREM_JSON_RANGE, "0-10")
 
         ret_val = self._validate_range(email_range, action_result)
 
@@ -1985,10 +1987,10 @@ class EWSOnPremConnector(BaseConnector):
 
         self.save_progress(phantom.APP_PROG_CONNECTING_TO_ELLIPSES, self._host)
 
-        message_id = param.get(EWSONPREM_JSON_ID)
-        container_id = param.get(EWS_JSON_CONTAINER_ID)
-        vault_id = param.get(EWS_JSON_VAULT_ID)
-        self._target_user = param.get(EWSONPREM_JSON_EMAIL)
+        message_id = param.get(consts.EWSONPREM_JSON_ID)
+        container_id = param.get(consts.EWS_JSON_CONTAINER_ID)
+        vault_id = param.get(consts.EWS_JSON_VAULT_ID)
+        self._target_user = param.get(consts.EWSONPREM_JSON_EMAIL)
         use_current_container = param.get("use_current_container")
         target_container_id = None
         flag = False
@@ -2005,7 +2007,7 @@ class EWSOnPremConnector(BaseConnector):
         if use_current_container:
             target_container_id = self.get_container_id()
 
-        ingest_email = param.get(EWSONPREM_JSON_INGEST_EMAIL, False)
+        ingest_email = param.get(consts.EWSONPREM_JSON_INGEST_EMAIL, False)
 
         if not message_id and not container_id and not vault_id:
             return action_result.set_status(
@@ -2101,8 +2103,8 @@ class EWSOnPremConnector(BaseConnector):
         # Connectivity
         self.save_progress(phantom.APP_PROG_CONNECTING_TO_ELLIPSES, self._host)
 
-        email_id = param[EWSONPREM_JSON_ID]
-        self._target_user = param.get(EWSONPREM_JSON_EMAIL)
+        email_id = param[consts.EWSONPREM_JSON_ID]
+        self._target_user = param.get(consts.EWSONPREM_JSON_EMAIL)
         category = param.get("category")
         subject = param.get("subject")
 
@@ -2205,8 +2207,8 @@ class EWSOnPremConnector(BaseConnector):
         # Connectivity
         self.save_progress(phantom.APP_PROG_CONNECTING_TO_ELLIPSES, self._host)
 
-        message_id = param[EWSONPREM_JSON_ID]
-        self._target_user = param.get(EWSONPREM_JSON_EMAIL)
+        message_id = param[consts.EWSONPREM_JSON_ID]
+        self._target_user = param.get(consts.EWSONPREM_JSON_EMAIL)
 
         message_ids = ph_utils.get_list_from_string(message_id)
 
@@ -2245,7 +2247,9 @@ class EWSOnPremConnector(BaseConnector):
             if resp_class == "Error":
                 curr_ar.set_status(
                     phantom.APP_ERROR,
-                    EWSONPREM_FROM_SERVER_ERROR.format(**(self._get_error_details(resp_message))),
+                    consts.EWSONPREM_FROM_SERVER_ERROR.format(
+                        **(self._get_error_details(resp_message))
+                    ),
                 )
                 continue
             curr_ar.set_status(phantom.APP_SUCCESS, "Email deleted successfully")
@@ -2440,14 +2444,14 @@ class EWSOnPremConnector(BaseConnector):
         # Connectivity
         self.save_progress(phantom.APP_PROG_CONNECTING_TO_ELLIPSES, self._host)
 
-        message_id = param[EWSONPREM_JSON_ID]
+        message_id = param[consts.EWSONPREM_JSON_ID]
 
         move_email = param.get("move_to_junk_folder", param.get("move_from_junk_folder", False))
 
         is_junk = True if action == "block" else False
 
-        if EWSONPREM_JSON_EMAIL in param:
-            self._target_user = param[EWSONPREM_JSON_EMAIL]
+        if consts.EWSONPREM_JSON_EMAIL in param:
+            self._target_user = param[consts.EWSONPREM_JSON_EMAIL]
 
         message = "Sender blocked" if action == "block" else "Sender unblocked"
 
@@ -2517,21 +2521,21 @@ class EWSOnPremConnector(BaseConnector):
         # Connectivity
         self.save_progress(phantom.APP_PROG_CONNECTING_TO_ELLIPSES, self._host)
 
-        message_id = param[EWSONPREM_JSON_ID]
+        message_id = param[consts.EWSONPREM_JSON_ID]
 
-        folder_path = param[EWSONPREM_JSON_FOLDER]
-        user = param[EWSONPREM_JSON_EMAIL]
-        is_public_folder = param.get(EWS_JSON_IS_PUBLIC_FOLDER, False)
+        folder_path = param[consts.EWSONPREM_JSON_FOLDER]
+        user = param[consts.EWSONPREM_JSON_EMAIL]
+        is_public_folder = param.get(consts.EWS_JSON_IS_PUBLIC_FOLDER, False)
 
         # Set the user to impersonate (i.e. target_user), by default it is the destination user
         self._target_user = user
 
         # finally, see if impersonation has been enabled/disabled for this action
         # as of right now copy or move email is the only action that allows over-ride
-        impersonate = not param.get(EWS_JSON_DONT_IMPERSONATE, False)
+        impersonate = not param.get(consts.EWS_JSON_DONT_IMPERSONATE, False)
 
         # Use a different email if specified
-        impersonate_email = param.get(EWS_JSON_IMPERSONATE_EMAIL)
+        impersonate_email = param.get(consts.EWS_JSON_IMPERSONATE_EMAIL)
 
         if impersonate_email:
             self._target_user = impersonate_email
@@ -2598,9 +2602,9 @@ class EWSOnPremConnector(BaseConnector):
         # Connectivity
         self.save_progress(phantom.APP_PROG_CONNECTING_TO_ELLIPSES, self._host)
 
-        email = param[EWSONPREM_JSON_EMAIL]
+        email = param[consts.EWSONPREM_JSON_EMAIL]
 
-        self._target_user = param.get(EWS_JSON_IMPERSONATE_EMAIL)
+        self._target_user = param.get(consts.EWS_JSON_IMPERSONATE_EMAIL)
 
         data = ews_soap.xml_get_resolve_names(email)
 
@@ -2653,9 +2657,9 @@ class EWSOnPremConnector(BaseConnector):
         # Connectivity
         self.save_progress(phantom.APP_PROG_CONNECTING_TO_ELLIPSES, self._host)
 
-        group = param[EWSONPREM_JSON_GROUP]
+        group = param[consts.EWSONPREM_JSON_GROUP]
 
-        self._target_user = param.get(EWS_JSON_IMPERSONATE_EMAIL)
+        self._target_user = param.get(consts.EWS_JSON_IMPERSONATE_EMAIL)
 
         data = ews_soap.get_expand_dl(group)
 
@@ -2689,7 +2693,7 @@ class EWSOnPremConnector(BaseConnector):
 
         for mailbox in mailboxes:
             if param.get("recursive", False) and "DL" in mailbox["t:MailboxType"]:
-                param[EWSONPREM_JSON_GROUP] = mailbox["t:EmailAddress"]
+                param[consts.EWSONPREM_JSON_GROUP] = mailbox["t:EmailAddress"]
                 self._expand_dl(param)
             self._cleanse_key_names(mailbox)
             action_result.add_data(mailbox)
@@ -3068,7 +3072,7 @@ class EWSOnPremConnector(BaseConnector):
         config = self.get_config()
 
         # get the user
-        poll_user = config.get(EWS_JSON_POLL_USER, config[phantom.APP_JSON_USERNAME])
+        poll_user = config.get(consts.EWS_JSON_POLL_USER, config[phantom.APP_JSON_USERNAME])
 
         if not poll_user:
             return action_result.set_status(
@@ -3077,9 +3081,9 @@ class EWSOnPremConnector(BaseConnector):
 
         self._target_user = poll_user
 
-        folder_path = config.get(EWS_JSON_POLL_FOLDER, "Inbox")
+        folder_path = config.get(consts.EWS_JSON_POLL_FOLDER, "Inbox")
 
-        is_public_folder = config.get(EWS_JSON_IS_PUBLIC_FOLDER, False)
+        is_public_folder = config.get(consts.EWS_JSON_IS_PUBLIC_FOLDER, False)
         ret_val, folder_info = self._get_folder_info(
             poll_user, folder_path, action_result, is_public_folder
         )
@@ -3087,11 +3091,11 @@ class EWSOnPremConnector(BaseConnector):
         if phantom.is_fail(ret_val):
             return ret_val, None
 
-        manner = config[EWS_JSON_INGEST_MANNER]
+        manner = config[consts.EWS_JSON_INGEST_MANNER]
         folder_id = folder_info["id"]
 
         order = "Ascending"
-        if manner == EWS_INGEST_LATEST_EMAILS:
+        if manner == consts.EWS_INGEST_LATEST_EMAILS:
             order = "Descending"
 
         data = ews_soap.xml_get_email_ids(
@@ -3234,7 +3238,7 @@ class EWSOnPremConnector(BaseConnector):
 
         # get the user
         poll_user = UnicodeDammit(
-            config.get(EWS_JSON_POLL_USER, config[phantom.APP_JSON_USERNAME])
+            config.get(consts.EWS_JSON_POLL_USER, config[phantom.APP_JSON_USERNAME])
         ).unicode_markup
 
         if not poll_user:
@@ -3246,7 +3250,7 @@ class EWSOnPremConnector(BaseConnector):
 
         if not email_id:
             self.save_progress(
-                f"POLL NOW Getting {max_emails} '{config[EWS_JSON_INGEST_MANNER]}' email ids"
+                f"POLL NOW Getting {max_emails} '{config[consts.EWS_JSON_INGEST_MANNER]}' email ids"
             )
 
             ret_val, email_infos = self._get_email_infos_to_process(0, max_emails, action_result)
@@ -3275,7 +3279,7 @@ class EWSOnPremConnector(BaseConnector):
 
         emails_after_key = (
             "last_ingested_format"
-            if config[EWS_JSON_INGEST_MANNER] == EWS_INGEST_LATEST_EMAILS
+            if config[consts.EWS_JSON_INGEST_MANNER] == consts.EWS_INGEST_LATEST_EMAILS
             else "last_email_format"
         )
 
@@ -3288,23 +3292,25 @@ class EWSOnPremConnector(BaseConnector):
 
     def _get_next_start_time(self, last_time):
         # get the time string passed into a datetime object
-        last_time = datetime.strptime(last_time, DATETIME_FORMAT)
+        last_time = datetime.strptime(last_time, consts.DATETIME_FORMAT)
 
         # add a second to it
         last_time = last_time + timedelta(seconds=1)
 
         # format it
-        return last_time.strftime(DATETIME_FORMAT)
+        return last_time.strftime(consts.DATETIME_FORMAT)
 
     def _manage_data_duplication(self, email_infos, email_index, max_emails, total_ingested, limit):
-        poll_start_time = self._poll_start_time or datetime.utcnow().strftime(DATETIME_FORMAT)
+        poll_start_time = self._poll_start_time or datetime.utcnow().strftime(
+            consts.DATETIME_FORMAT
+        )
         self._state["last_ingested_format"] = poll_start_time
         self._state["last_email_format"] = email_infos[email_index]["last_modified_time"]
 
         # deepcopy is used for self._state, because otherwise self._encrypt_client_token()
         # and self.rsh._encrypt_state() will modify self._state by reference and the encrypted
         # state will be incorrectly used later in the action execution.
-        if self.auth_type == AUTH_TYPE_CLIENT_CRED:
+        if self.auth_type == consts.AUTH_TYPE_CLIENT_CRED:
             self.save_state(self._encrypt_client_token(deepcopy(self._state)))
         else:
             self.save_state(self.rsh._encrypt_state(deepcopy(self._state)))
@@ -3343,7 +3349,7 @@ class EWSOnPremConnector(BaseConnector):
         action_result = self.add_action_result(ActionResult(dict(param)))
 
         # Fetch first_run_max_emails for asset configuration
-        first_run_max_emails = config[EWS_JSON_FIRST_RUN_MAX_EMAILS]
+        first_run_max_emails = config[consts.EWS_JSON_FIRST_RUN_MAX_EMAILS]
         ret_val, first_run_max_emails = self._validate_integer(
             action_result, first_run_max_emails, "Maximum Emails to Poll First Time"
         )
@@ -3351,7 +3357,7 @@ class EWSOnPremConnector(BaseConnector):
             return action_result.get_status()
 
         # Fetch max_containers for asset configuration
-        max_containers = config[EWS_JSON_POLL_MAX_CONTAINERS]
+        max_containers = config[consts.EWS_JSON_POLL_MAX_CONTAINERS]
         ret_val, max_containers = self._validate_integer(
             action_result, max_containers, "Maximum Containers for Scheduled Polling"
         )
@@ -3369,7 +3375,7 @@ class EWSOnPremConnector(BaseConnector):
 
         total_ingested = 0
         limit = max_emails
-        self._poll_start_time = datetime.utcnow().strftime(DATETIME_FORMAT)
+        self._poll_start_time = datetime.utcnow().strftime(consts.DATETIME_FORMAT)
         self._failed_email_infos = []
         max_cycles = limit + 10
         cycles = 0
@@ -3401,7 +3407,11 @@ class EWSOnPremConnector(BaseConnector):
 
             # if the config is for latest emails, then the 0th is the latest in the list returned, else
             # The last email is the latest in the list returned
-            email_index = 0 if config[EWS_JSON_INGEST_MANNER] == EWS_INGEST_LATEST_EMAILS else -1
+            email_index = (
+                0
+                if config[consts.EWS_JSON_INGEST_MANNER] == consts.EWS_INGEST_LATEST_EMAILS
+                else -1
+            )
 
             email_ids = [x["id"] for x in email_infos]
             ret_val = self._process_email_ids(email_ids, action_result)
@@ -3424,14 +3434,14 @@ class EWSOnPremConnector(BaseConnector):
         if self._failed_email_infos:
             try:
                 oldest_failed = min(
-                    datetime.strptime(email_info["last_modified_time"], DATETIME_FORMAT)
+                    datetime.strptime(email_info["last_modified_time"], consts.DATETIME_FORMAT)
                     for email_info in self._failed_email_infos
                 )
-                rewind = (oldest_failed - timedelta(seconds=1)).strftime(DATETIME_FORMAT)
+                rewind = (oldest_failed - timedelta(seconds=1)).strftime(consts.DATETIME_FORMAT)
                 for state_key in ("last_ingested_format", "last_email_format"):
                     if self._state.get(state_key) and self._state[state_key] > rewind:
                         self._state[state_key] = rewind
-                if self.auth_type == AUTH_TYPE_CLIENT_CRED:
+                if self.auth_type == consts.AUTH_TYPE_CLIENT_CRED:
                     self.save_state(self._encrypt_client_token(deepcopy(self._state)))
                 else:
                     self.save_state(self.rsh._encrypt_state(deepcopy(self._state)))
@@ -3536,7 +3546,7 @@ class EWSOnPremConnector(BaseConnector):
     @staticmethod
     def _is_safe_trace_url(trace_url):
         parsed_url = urlparse(trace_url)
-        expected_url = urlparse(EWS_TRACE_URL)
+        expected_url = urlparse(consts.EWS_TRACE_URL)
         return (
             parsed_url.scheme == expected_url.scheme
             and parsed_url.netloc == expected_url.netloc
@@ -3556,7 +3566,7 @@ class EWSOnPremConnector(BaseConnector):
         self.save_progress(f"Query parameter: {parameter!r}")
 
         email_range = param.get("range")
-        mini, maxi = 0, EWSONPREM_MAX_END_OFFSET_VAL
+        mini, maxi = 0, consts.EWSONPREM_MAX_END_OFFSET_VAL
         if email_range:
             ret_val = self._validate_range(email_range, action_result)
             if phantom.is_fail(ret_val):
@@ -3573,7 +3583,7 @@ class EWSOnPremConnector(BaseConnector):
         username = config[phantom.APP_JSON_USERNAME].replace("/", "\\")
         auth = HTTPBasicAuth(username, password)
 
-        trace_url = EWS_TRACE_URL
+        trace_url = consts.EWS_TRACE_URL
         results = []
         while True:
             response = requests.get(trace_url, auth=auth, params=parameter, timeout=self._timeout)
@@ -3694,7 +3704,7 @@ if __name__ == "__main__":
         try:
             print("Accessing the Login page")
             phantom_url = f"{BaseConnector._get_phantom_base_url()}login"
-            r = requests.get(phantom_url, verify=verify, timeout=DEFAULT_REQUEST_TIMEOUT)
+            r = requests.get(phantom_url, verify=verify, timeout=consts.DEFAULT_REQUEST_TIMEOUT)
             csrftoken = r.cookies["csrftoken"]
 
             data = dict()
@@ -3712,7 +3722,7 @@ if __name__ == "__main__":
                 verify=verify,
                 data=data,
                 headers=headers,
-                timeout=DEFAULT_REQUEST_TIMEOUT,
+                timeout=consts.DEFAULT_REQUEST_TIMEOUT,
             )
             session_id = r2.cookies["sessionid"]
         except Exception as e:
