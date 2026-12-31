@@ -1,7 +1,7 @@
 # EWS for Office 365
 
 Publisher: Splunk <br>
-Connector Version: 2.16.1 <br>
+Connector Version: 2.16.2 <br>
 Product Vendor: Microsoft <br>
 Product Name: Office 365 <br>
 Minimum Product Version: 7.0.0
