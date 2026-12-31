@@ -785,9 +785,8 @@ class EWSOnPremConnector(BaseConnector):
         if (
             self.get_action_identifier() != phantom.ACTION_ID_TEST_ASSET_CONNECTIVITY
             and oauth_token
-        ):
-            if oauth_token.get("access_token") and oauth_token.get("token_type"):
-                return OAuth2TokenAuth(oauth_token["access_token"], oauth_token["token_type"]), ""
+        ) and (oauth_token.get("access_token") and oauth_token.get("token_type")):
+            return OAuth2TokenAuth(oauth_token["access_token"], oauth_token["token_type"]), ""
 
         client_id = config.get("client_id")
         client_secret = config.get("client_secret")
@@ -1431,14 +1430,13 @@ class EWSOnPremConnector(BaseConnector):
         parent_folder_info = folder_info
         folder_infos.append(folder_info)
 
-        if not ignore_subfolders:
-            if int(parent_folder_info["children_count"]) != 0:
-                ret_val, child_folder_infos = self._get_child_folder_infos(
-                    user, action_result, parent_folder_info=parent_folder_info
-                )
-                if phantom.is_fail(ret_val):
-                    return action_result.get_status(), None
-                folder_infos.extend(child_folder_infos)
+        if not ignore_subfolders and int(parent_folder_info["children_count"]) != 0:
+            ret_val, child_folder_infos = self._get_child_folder_infos(
+                user, action_result, parent_folder_info=parent_folder_info
+            )
+            if phantom.is_fail(ret_val):
+                return action_result.get_status(), None
+            folder_infos.extend(child_folder_infos)
         items_matched = 0
         msg_items = list()
 
@@ -1816,9 +1814,8 @@ class EWSOnPremConnector(BaseConnector):
 
         # handle the subject string, if required add a new key
         subject = headers.get("Subject")
-        if subject:
-            if isinstance(subject, str):
-                headers["decodedSubject"] = self._decode_uni_string(subject, subject)
+        if subject and isinstance(subject, str):
+            headers["decodedSubject"] = self._decode_uni_string(subject, subject)
 
         return headers
 
@@ -2954,10 +2951,9 @@ class EWSOnPremConnector(BaseConnector):
         except Exception:
             body_type = None
 
-        if body_text is not None:
-            if body_type is not None:
-                body_key = "body{}".format(body_type.title().replace(" ", ""))
-                headers.update({body_key: body_text})
+        if body_text is not None and body_type is not None:
+            body_key = "body{}".format(body_type.title().replace(" ", ""))
+            headers.update({body_key: body_text})
 
         # In some cases the message id is not part of the headers, in this case
         # copy the message id from the envelope to the header
