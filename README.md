@@ -4,7 +4,7 @@ Publisher: Splunk <br>
 Connector Version: 2.16.1 <br>
 Product Vendor: Microsoft <br>
 Product Name: Office 365 <br>
-Minimum Product Version: 6.2.2
+Minimum Product Version: 7.0.0
 
 This app ingests emails from a mailbox in addition to supporting various investigative and containment actions on an Office 365 service
 
