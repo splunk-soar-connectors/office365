@@ -1257,7 +1257,7 @@ class ProcessEmail:
         last_file = len(files) - 1
         trigger_artifact_saved = False
         for i, curr_file in enumerate(files):
-            run_automation = True if i == last_file else False
+            run_automation = bool(i == last_file)
             try:
                 ret_val, added_to_vault = self._handle_file(
                     curr_file, vault_ids, container_id, vault_artifacts_added, run_automation
