@@ -153,10 +153,7 @@ class ProcessEmail:
         if ph_utils.is_ip(input_ip):
             return True
 
-        if self.is_ipv6(input_ip):
-            return True
-
-        return False
+        return bool(self.is_ipv6(input_ip))
 
     def is_ipv6(self, input_ip):
         try:
