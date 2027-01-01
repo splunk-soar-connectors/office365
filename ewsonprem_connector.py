@@ -1,4 +1,4 @@
-# File: ewsonprem_connector.py
+# This source file is ewsonprem_connector.py.
 #
 # Copyright (c) 2016-2026 Splunk Inc.
 #
@@ -1260,15 +1260,12 @@ class EWSOnPremConnector(BaseConnector):
             # Dump error messages in the log
             self.debug_print(action_result.get_message())
 
-            # action_result.append_to_message(EWS_MODIFY_CONFIG)
-
             # Set the status of the complete connector result
             action_result.set_status(phantom.APP_ERROR, action_result.get_message())
 
             # Append the message to display
             self.save_progress(consts.EWSONPREM_CONNECTIVITY_TEST_ERROR)
 
-            # return error
             return phantom.APP_ERROR
 
         # Set the status of the connector result
@@ -1547,11 +1544,6 @@ class EWSOnPremConnector(BaseConnector):
         self._target_user = user
         ignore_subfolders = param.get("ignore_subfolders", False)
 
-        # self.save_progress("Searching in {0}\\{1}{2}".format(
-        #     self._clean_str(user),
-        #     folder_path if folder_path else "All Folders",
-        #     " (and the children)" if (not ignore_subfolders) else ""))
-
         email_range = param.get(consts.EWSONPREM_JSON_RANGE, "0-10")
 
         ret_val = self._validate_range(email_range, action_result)
@@ -1792,10 +1784,7 @@ class EWSOnPremConnector(BaseConnector):
                 f"Error occurred while converting the header tuple into a dictionary. {error_text}"
             )
 
-        # Decode unicode subject
-        # if "?UTF-8?" in headers["Subject"]:
-        #     chars = "utf-8"
-        #     headers["Subject"] = self._decode_subject(headers["Subject"], chars)
+        # Decode the subject as Unicode before passing it on.
 
         # Handle received separately
         received_headers = list()
@@ -2280,7 +2269,6 @@ class EWSOnPremConnector(BaseConnector):
         # makes things confusing and extra parsing code to be written.
         # Therefore, the app treats folder paths with '/' as the separator, keeps
         # things less confusing for users.
-        # value = value.replace('\\', '/')
 
         if not value:
             return ""
@@ -3110,7 +3098,6 @@ class EWSOnPremConnector(BaseConnector):
             # Dump error messages in the log
             self.debug_print(action_result.get_message())
 
-            # return error
             return ret_val, None
 
         resp_json = resp_json.get("m:RootFolder")

@@ -1,4 +1,4 @@
-# File: ewsonprem_view.py
+# This source file is ewsonprem_view.py.
 #
 # Copyright (c) 2016-2026 Splunk Inc.
 #
@@ -135,5 +135,4 @@ def display_resolve_names(provides, all_app_runs, context):
                 continue
 
             results.append(ctx_result)
-    # print(context)
     return "display_resolve_names.html"

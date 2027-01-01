@@ -1,4 +1,4 @@
-# File: process_email.py
+# This source file is process_email.py.
 #
 # Copyright (c) 2016-2026 Splunk Inc.
 #
@@ -477,11 +477,8 @@ class ProcessEmail:
         mail = email.message_from_string(email_text.strip())
 
         # Get the array
-        # email_headers = parsed_mail[PROC_EMAIL_JSON_EMAIL_HEADERS]
 
         self._parse_email_headers(parsed_mail, mail, charset, add_email_id=email_id)
-
-        # email_headers.append(mail.items())
 
         return phantom.APP_SUCCESS
 
@@ -523,8 +520,6 @@ class ProcessEmail:
             "requestURL", urls, "URL Artifact", artifact_id, self._artifacts
         )
         artifact_id += added_artifacts
-
-        # domains = [x.decode('idna') for x in domains]
 
         added_artifacts = self._add_artifacts(
             "destinationDnsDomain", domains, "Domain Artifact", artifact_id, self._artifacts
@@ -902,7 +897,6 @@ class ProcessEmail:
         # Adding the email id as a cef artifact crashes the UI when trying to show the action dialog box
         # so not adding this right now. All the other code to process the emailId is there, but the refraining
         # from adding the emailId
-        # add_email_id = False
         if add_email_id:
             cef_artifact["emailId"] = add_email_id
             if self._email_id_contains:
@@ -989,7 +983,6 @@ class ProcessEmail:
 
                 self._parse_email_headers(self._parsed_mail, part, add_email_id=add_email_id)
 
-                # parsed_mail[PROC_EMAIL_JSON_EMAIL_HEADERS].append(part.items())
                 not_eml = (part.get("Content-Type") or "").find(
                     PROC_EMAIL_CONTENT_TYPE_MESSAGE
                 ) and part.get("Content-Disposition") != "attachment"
@@ -1007,7 +1000,6 @@ class ProcessEmail:
 
         else:
             self._parse_email_headers(self._parsed_mail, mail, add_email_id=email_id)
-            # parsed_mail[PROC_EMAIL_JSON_EMAIL_HEADERS].append(mail.items())
             file_path = f"{tmp_dir}/part_1.text"
             with open(file_path, "wb") as f:
                 f.write(mail.get_payload(decode=True))
@@ -1296,13 +1288,11 @@ class ProcessEmail:
         param = self._base_connector.get_current_param()
 
         container_count = EWS_DEFAULT_CONTAINER_COUNT
-        # artifact_count = EWS_DEFAULT_ARTIFACT_COUNT
 
         if param:
             container_count = param.get(
                 phantom.APP_JSON_CONTAINER_COUNT, EWS_DEFAULT_CONTAINER_COUNT
             )
-            # artifact_count = param.get(phantom.APP_JSON_ARTIFACT_COUNT, EWS_DEFAULT_ARTIFACT_COUNT)
 
         results = results[:container_count]
         for result in results:
@@ -1345,7 +1335,6 @@ class ProcessEmail:
                     if parent_guid in self._guid_to_hash:
                         cef_artifact["parentSourceDataIdentifier"] = self._guid_to_hash[parent_guid]
                 if "emailGuid" in cef_artifact:
-                    # cef_artifact["emailGuid"] = self._guid_to_hash[cef_artifact["emailGuid"]]
                     del cef_artifact["emailGuid"]
 
             self._handle_save_ingested(artifacts, container, container_id, result.get("files"))
@@ -1423,8 +1412,6 @@ class ProcessEmail:
                 phantom.APP_ERR_FILE_ADD_TO_VAULT.format(error_message)
             )
             return phantom.APP_ERROR, False
-
-        # self._base_connector.debug_print("vault_ret_dict", vault_ret_dict)
 
         if not success:
             self._base_connector.debug_print(f"Failed to add file to Vault: {message}")
@@ -1511,7 +1498,7 @@ class ProcessEmail:
         # if fips is not enabled, we should continue with our existing md5 usage for generating SDIs
         # to not impact existing customers
         if not fips_enabled:
-            # nosemgrep: python.lang.security.insecure-hash-algorithms-md5.insecure-hash-algorithm-md5
+            # nosemgrep: python.lang.security.insecure-hash-algorithms-md5.insecure-hash-algorithm-md5  # noqa: ERA001
             return hashlib.md5(
                 UnicodeDammit(input_dict_str).unicode_markup.encode("utf-8")
             ).hexdigest()

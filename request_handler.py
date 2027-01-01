@@ -1,4 +1,4 @@
-# File: request_handler.py
+# This source file is request_handler.py.
 #
 # Copyright (c) 2016-2026 Splunk Inc.
 #

@@ -1,4 +1,4 @@
-# File: ews_soap.py
+# This source file is ews_soap.py.
 #
 # Copyright (c) 2016-2026 Splunk Inc.
 #
